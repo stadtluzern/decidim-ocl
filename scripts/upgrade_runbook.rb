@@ -189,6 +189,11 @@ class Runbook
     $stdin.gets.to_s.strip.casecmp?('y')
   end
 
+  # Rails logger lines ("E, [time #pid] ERROR -- ...") reach stdout too, e.g. from the 0.29 code on INT/PROD before the upgrade.
+  def without_log_lines(output)
+    output.lines.grep_v(/\A[DIWEF], \[\d{4}-/).join.strip
+  end
+
   def run_command(step, record)
     log = File.join(@dir, "#{step[:id]}.log")
     record['log'] = log
@@ -214,7 +219,7 @@ class Runbook
     return false unless status.success?
     return true unless step[:expect]
 
-    matched = step[:expect].match?(output.strip)
+    matched = step[:expect].match?(without_log_lines(output))
     puts "   output does not match #{step[:expect].inspect}" unless matched
     matched
   end
