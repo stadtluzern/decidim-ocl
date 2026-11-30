@@ -3,7 +3,7 @@
 require_relative '../../lib/decidim_customization'
 require_relative '../../lib/puzzle_rails_pry_prompt'
 
-# rubocop:disable Metrics/BlockLength, Lint/ConstantDefinitionInBlock
+# rubocop:disable Lint/ConstantDefinitionInBlock
 
 Rails.application.config.to_prepare do
   PuzzleRailsPryPrompt.set_prompt
@@ -96,4 +96,4 @@ Rails.application.config.to_prepare do
   end
 end
 
-# rubocop:enable Metrics/BlockLength, Lint/ConstantDefinitionInBlock
+# rubocop:enable Lint/ConstantDefinitionInBlock

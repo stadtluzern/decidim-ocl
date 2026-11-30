@@ -1,7 +1,7 @@
 #!/usr/bin/env -S bundle exec rails runner
 # frozen_string_literal: true
 
-# rubocop:disable Rails/SquishedSQLHeredocs, Metrics/BlockLength, Style/HashEachMethods -- multi-line SQL/PL/pgSQL; rows are arrays
+# rubocop:disable Rails/SquishedSQLHeredocs, Style/HashEachMethods -- multi-line SQL/PL/pgSQL; rows are arrays
 
 # Scrubs a COPY of the decidim.swiss database (e.g. a PROD dump restored into a throwaway Postgres)
 # so it can be used on DEV for the upgrade rehearsal (#228): secrets, personal data and participant
@@ -316,4 +316,4 @@ ActiveRecord::Base.transaction do
 
   puts "\nDone: #{plan.size} tables scrubbed, #{TRUNCATE_TABLES.size} truncated, database '#{db}'."
 end
-# rubocop:enable Rails/SquishedSQLHeredocs, Metrics/BlockLength, Style/HashEachMethods
+# rubocop:enable Rails/SquishedSQLHeredocs, Style/HashEachMethods

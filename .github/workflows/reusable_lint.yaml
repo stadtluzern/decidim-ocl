@@ -34,10 +34,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
-      - run: bundle install --jobs 4 --retry 3
-      - uses: reviewdog/action-rubocop@v2.12.0
-        with:
-          reporter: github-pr-review
-          level: error
-          reviewdog_flags: '-diff="git diff $DIFF_BRANCH"'
-          rubocop_extensions: rubocop-rails rubocop-performance rubocop-rspec rubocop-i18n rubocop-rake rubocop-faker
+      # Direct rubocop run: reviewdog/action-rubocop crashed with "Broken pipe" on push builds (reviewdog exits
+      # on non-PR runs) and fail_on_error was false, so lint never failed. Versions pinned: NewCops is enabled.
+      # Existing offenses are baselined in .rubocop_todo.yml.
+      - run: gem install --no-document rubocop:1.93.0 rubocop-rails:2.38.0
+      - run: rubocop --format github

@@ -42,10 +42,7 @@ class DevEnv
   def reset_password_timers
     print "−".white.bright + " Reseting all :password_updated_at fields\r"
 
-    # rubocop:disable Rails/SkipsModelValidations
     Decidim::User.update_all(password_updated_at: DateTime.now)
-    # rubocop:enable Rails/SkipsModelValidations
-
     puts "✔".green.bright + " Resetted all :password_updated_at fields"
   end
 
