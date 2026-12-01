@@ -54,6 +54,7 @@ STEPS = [
   { id: 'b-db-dump', kind: :cmd, desc: 'DB dump to dumps/',
     cmd: %q(mkdir -p dumps && f="dumps/stlu-$ENV-$(date +%F-%H%M).sql.gz" && db 'pg_dump -cOx "$POSTGRES_DB"' | gzip > "$f" && ls -lh "$f") },
   { id: 'b-db-restore-test', kind: :manual, desc: 'Dump restored into local Postgres 14, row counts equal (see guide)' },
+  { id: 'b-dump-upload', kind: :manual, desc: 'DB dump (and the failed/retrying jobs exports) uploaded to Nextcloud /devruby/decidim, so others can restore if we are unavailable' },
   { id: 'b-s3-backup', kind: :cmd, desc: 'S3 bucket mirrored to dumps/s3-<env> (incremental after the phase A sync)',
     cmd: %q(mkdir -p dumps && s3 sync --delete --only-show-errors "s3://$(bucket)" "/dumps/s3-$ENV") },
   { id: 'b-s3-backup-check', kind: :cmd, desc: 'Object count of the mirror equals the bucket',
