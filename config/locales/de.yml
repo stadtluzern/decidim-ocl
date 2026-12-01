@@ -262,6 +262,7 @@ de:
   decidim_ocl:
     admin:
       upgrade_docs_link: Upgrade-Dokumentation
+      upgrade_test_link: Klick-Test
     devise: Devise
     maps:
       gis_lu:

@@ -257,6 +257,7 @@ en:
   decidim_ocl:
     admin:
       upgrade_docs_link: Upgrade documentation
+      upgrade_test_link: Click test
     devise: Devise
     maps:
       gis_lu:

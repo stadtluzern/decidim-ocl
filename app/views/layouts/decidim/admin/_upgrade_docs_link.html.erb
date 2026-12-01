@@ -4,4 +4,8 @@
     <%= icon "file-text-line" %>
     <%= t("decidim_ocl.admin.upgrade_docs_link") %>
   <% end %>
+  <%= link_to "/upgrade/dev_test.html", class: "button__site", target: "_blank", data: { "external-link": false } do %>
+    <%= icon "file-list-3-line" %>
+    <%= t("decidim_ocl.admin.upgrade_test_link") %>
+  <% end %>
 <% end %>
