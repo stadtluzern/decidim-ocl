@@ -90,6 +90,11 @@ STEPS = [
   { id: 'c-results-copy-out', kind: :cmd, desc: 'Copy import results to plans/result, check for errors', expect: /\Aclean\Z/,
     cmd: %q(rm -rf plans/result && oc cp -c rails "$(pod)":/app-src/tmp/taxonomies plans/result >&2 && (grep -il error plans/result/*_result.json || echo clean)) },
   *UPGRADE_TASKS.map { |task| { id: "c-#{task.split(':').last.tr('_', '-')}", kind: :cmd, desc: task, cmd: "r #{task}" } },
+  # Rack::Attack bans the IP after failed logins. It is off for the smoke test (INT: real users, shared office IP; PROD: the
+  # team is on the allowlist during the deployment) and switched on again in the d- steps (deployment repo: rack-attack-off, 3-cleanup).
+  { id: 'c-rack-attack-off', kind: :manual, desc: 'Deployment repo: rack-attack-off on main, ArgoCD sync done, rails pod up (temporary)' },
+  { id: 'c-rack-attack-off-check', kind: :cmd, desc: 'Rack::Attack is off', expect: /\Afalse\Z/,
+    cmd: %q(oc get deploy rails -o jsonpath='{.spec.template.spec.containers[?(@.name=="rails")].env[?(@.name=="ENABLE_RACK_ATTACK")].value}') },
   { id: 'c-smoke-test', kind: :manual, desc: 'Smoke test per tenant (login, filters, survey, initiative, upload, export)' },
   { id: 'c-go-no-go', kind: :manual, desc: 'GO decision taken (last point for rollback without side effects)' },
   { id: 'c-revoke-sms', kind: :once, desc: 'Revoke SMS authorizations', cmd: 'r decidim:verifications:revoke:sms' },
@@ -100,9 +105,24 @@ STEPS = [
     cmd: %q(rr 'keep = Decidim::Organization.select { _1.host.include?("winterthur") }.map(&:id); jobs = Delayed::Job.where("handler LIKE ?", "%UserGroupMailer%").reject { |j| keep.include?(Decidim::User.find_by(id: j.handler[%r{Decidim::User/(\d+)}, 1])&.decidim_organization_id) }; puts "kept for #{keep.inspect}, deleted #{jobs.size}"; jobs.each(&:destroy)') },
   { id: 'c-queued-jobs', kind: :cmd, desc: 'Queued jobs per queue',
     cmd: %q(rr 'pp Delayed::Job.where(failed_at: nil).group(:queue).count') },
-  { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main, ArgoCD sync done (POINT OF NO RETURN)' },
+  { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob', expect: /\A(?!.*ComputeMetricsJob).*SendNotificationMailDigestDailyJob/m,
-    cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') }
+    cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
+
+  # Cleanup after the deployment (phase D of the guide): undo everything that was only temporary.
+  { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks)', expect: /\A0\Z/,
+    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).count') },
+  { id: 'd-failed-jobs', kind: :cmd, desc: 'Failed jobs since the deployment (look at them, none expected)',
+    cmd: %q(rr 'pp Delayed::Job.where.not(failed_at: nil).group(:queue).count') },
+  { id: 'd-allowlist-removed', kind: :cmd, desc: 'No IP allowlist left on the ingresses (public again)', expect: /\A\Z/,
+    cmd: %q(oc get ingress -o jsonpath='{range .items[*]}{.metadata.annotations.haproxy\.router\.openshift\.io/ip_allowlist}{"\n"}{end}') },
+  { id: 'd-3-cleanup', kind: :manual, desc: 'Deployment repo: 3-cleanup on main (Rack::Attack on again, delayed-job back to 1), ArgoCD sync done' },
+  { id: 'd-rack-attack-on', kind: :cmd, desc: 'Rack::Attack is on again', expect: /\Atrue\Z/,
+    cmd: %q(oc get deploy rails -o jsonpath='{.spec.template.spec.containers[?(@.name=="rails")].env[?(@.name=="ENABLE_RACK_ATTACK")].value}') },
+  # Normal replicas: delayed-job and metrics-exporter 1; rails 1 on INT, 2 on PROD (overlay kustomization.yaml).
+  { id: 'd-workers-normal', kind: :cmd, desc: 'rails, metrics-exporter and delayed-job back at their normal replicas',
+    expect: ARGV[0] == 'prod' ? /\A2 1 1\Z/ : /\A1 1 1\Z/,
+    cmd: %q(oc get deploy rails rails-metrics-exporter delayed-job -o jsonpath='{.items[*].spec.replicas}') }
 ].freeze
 
 # Same helpers as the shell setup in upgrade_steps.html.
