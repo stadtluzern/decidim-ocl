@@ -75,6 +75,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       methods: { 'Decidim::Maintenance::ImportModels::Area#filter_item_for_space_manifest' => 'e74e212cc0dd1a9c571e2bfb74ae9b24' }
     }
   },
+  'app/overrides/cells/decidim/comments/comment_metadata_cell_override.rb' => {
+    description: 'Global search: comment cards drop the nil metadata item of a root commentable with comments disabled (500 otherwise)',
+    targets: {
+      methods: { 'Decidim::Comments::CommentMetadataCell#items' => '91e255c4de5eba2edb9451a3ae88f076' }
+    }
+  },
   'app/overrides/maintenance/import_models/scope_override.rb' => {
     description: 'Taxonomy import: component scope filters look scopes up in the organization only (no all-tenant fallback, no foreign scope ids)',
     targets: {
