@@ -69,6 +69,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       methods: { 'Decidim::DecidimAwesome::Admin::ChecksController#system_login' => '838073aa6251b62b0906b2b09ec4489d' }
     }
   },
+  'app/overrides/forms/decidim/admin/attachment_form_override.rb' => {
+    description: 'Admin attachments: a blank link is valid (the validate_url gem rejects it, file uploads answered 422)',
+    targets: {
+      classes: { 'Decidim::Admin::AttachmentForm' => 'af189f74c849a5ba822094e719d1391b' }
+    }
+  },
   'app/overrides/maintenance/import_models/area_override.rb' => {
     description: 'Taxonomy import: area filter items use the area type plural like the taxonomy nodes (no duplicate type nodes)',
     targets: {
