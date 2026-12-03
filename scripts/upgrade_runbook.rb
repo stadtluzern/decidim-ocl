@@ -90,6 +90,12 @@ STEPS = [
   { id: 'c-results-copy-out', kind: :cmd, desc: 'Copy import results to plans/result, check for errors', expect: /\Aclean\Z/,
     cmd: %q(rm -rf plans/result && oc cp -c rails "$(pod)":/app-src/tmp/taxonomies plans/result >&2 && (grep -il error plans/result/*_result.json || echo clean)) },
   *UPGRADE_TASKS.map { |task| { id: "c-#{task.split(':').last.tr('_', '-')}", kind: :cmd, desc: task, cmd: "r #{task}" } },
+  # Decidim 0.31 reads open/anonymous/announcement/dates from the survey, the 0.29 values sit in the component settings and
+  # are not migrated: without this every survey is closed. Idempotent (only surveys with allow_responses NULL). Dry run first:
+  # scripts/migrate_survey_settings.rb without APPLY=1.
+  { id: 'c-migrate-survey-settings', kind: :cmd, desc: 'Copy the old survey settings (open, anonymous, announcement, dates) onto the surveys',
+    expect: /APPLIED: \d+ surveys/,
+    cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/migrate_survey_settings.rb) },
   # Rack::Attack bans the IP after failed logins. It is off for the smoke test (INT: real users, shared office IP; PROD: the
   # team is on the allowlist during the deployment) and switched on again in the d- steps (deployment repo: rack-attack-off, 3-cleanup).
   { id: 'c-rack-attack-off', kind: :manual, desc: 'Deployment repo: rack-attack-off on main, ArgoCD sync done, rails pod up (temporary)' },

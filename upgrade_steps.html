@@ -332,6 +332,7 @@ s3()  { local j; j=$(oc get secret ocp4-s3-storage -o json) || return 1   # aws 
   <li>Run <code>r decidim:upgrade:decidim_paper_trail_valuation_assignment</code></li>
   <li>Run <code>r decidim:upgrade:clean:invalid_private_exports</code></li>
   <li>Run <code>r decidim_surveys:upgrade:fix_survey_permissions</code></li>
+  <li>Survey settings (0.31 reads open/anonymous/announcement/dates from the survey, 0.29 kept them in the component's step settings and Decidim does not migrate them, so every survey is closed after the upgrade). Dry run first, prints counts per tenant and writes nothing: <code>oc exec -i -c rails "$(pod)" -- bundle exec rails runner - &lt; scripts/migrate_survey_settings.rb</code>, then <code>oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - &lt; scripts/migrate_survey_settings.rb</code>. Idempotent. Check afterwards that a survey that was open shows <i>Offen</i> in the component</li>
   <li>Smoke test per tenant: log in</li>
   <li>Smoke test per tenant: processes and proposals with taxonomy filters</li>
   <li>Smoke test per tenant: fill in a survey; confirmation mail queued: <code>rr 'p Delayed::Job.where(queue: "mailers").count'</code></li>
