@@ -76,7 +76,7 @@ DECIDIM_OVERRIDE_CHECKS = {
     }
   },
   'app/overrides/maintenance/import_models/scope_override.rb' => {
-    description: 'Taxonomy import: component scope filters without a scope use the scopes of the organization, not of all tenants',
+    description: 'Taxonomy import: component scope filters look scopes up in the organization only (no all-tenant fallback, no foreign scope ids)',
     targets: {
       methods: { 'Decidim::Maintenance::ImportModels::Scope#filter_item_for_component' => 'b67caae1b915a232acd6c22bce2afee3' }
     }
