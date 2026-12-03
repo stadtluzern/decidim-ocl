@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require 'decidim/maintenance' # only the taxonomy rake tasks load it; without it the app fails to boot
+
+# Taxonomy import (decidim:taxonomies:make_plan, 0.31): a component with scopes enabled whose scope is set neither on the
+# component nor on its space gets a filter over `all` scopes, which are the scopes of every tenant, not of the one being
+# planned. The import then creates the other tenants' scope names as taxonomies in this one and lists them in the
+# component's public filter (INT: 18 foreign scopes in dialogluzern "~ Bereiche", 2 in impulskoeniz). Use the scopes of the
+# organization, like every other method of the model (all_in_org). Found on INT (#228). Still unfixed in v0.31.9 and
+# openpoke 567b232 (2026-11-27). Remove after the PROD taxonomy import (only make_plan uses it) or when the MD5 check
+# in test/lib/decidim_overrides_test.rb reports an upstream change.
+Decidim::Maintenance::ImportModels::Scope.class_eval do
+  def self.filter_item_for_component(component, space) # rubocop:disable Metrics/CyclomaticComplexity
+    return unless component.settings.respond_to?(:taxonomy_filters)
+
+    scopes_enabled = component.attributes.dig('settings', 'global', 'scopes_enabled')
+    scope_id = component.attributes.dig('settings', 'global', 'scope_id')
+    return unless scopes_enabled
+    return unless space.respond_to?(:scopes_enabled) && space.respond_to?(:decidim_scope_id) && space.scopes_enabled?
+
+    scope = find_by(id: scope_id) || (space.scopes_enabled? && find_by(id: space.decidim_scope_id))
+    list = scope ? [scope] + scope.all_children : all_in_org
+
+    {
+      name: root_taxonomy_name,
+      internal_name: "#{root_taxonomy_name}: #{component.name[I18n.locale.to_s]}",
+      items: list.map(&:all_names),
+      components: [component.to_global_id.to_s]
+    }
+  end
+end

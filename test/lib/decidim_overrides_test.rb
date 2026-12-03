@@ -75,6 +75,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       methods: { 'Decidim::Maintenance::ImportModels::Area#filter_item_for_space_manifest' => 'e74e212cc0dd1a9c571e2bfb74ae9b24' }
     }
   },
+  'app/overrides/maintenance/import_models/scope_override.rb' => {
+    description: 'Taxonomy import: component scope filters without a scope use the scopes of the organization, not of all tenants',
+    targets: {
+      methods: { 'Decidim::Maintenance::ImportModels::Scope#filter_item_for_component' => 'b67caae1b915a232acd6c22bce2afee3' }
+    }
+  },
   'app/overrides/map/provider/autocomplete/osm_override.rb' => {
     description: 'Osm autocomplete builder with configurable map config and URL',
     targets: {
