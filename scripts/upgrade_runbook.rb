@@ -111,15 +111,15 @@ STEPS = [
     cmd: %q(rr 'keep = Decidim::Organization.select { _1.host.include?("winterthur") }.map(&:id); jobs = Delayed::Job.where("handler LIKE ?", "%UserGroupMailer%").reject { |j| keep.include?(Decidim::User.find_by(id: j.handler[%r{Decidim::User/(\d+)}, 1])&.decidim_organization_id) }; puts "kept for #{keep.inspect}, deleted #{jobs.size}"; jobs.each(&:destroy)') },
   { id: 'c-queued-jobs', kind: :cmd, desc: 'Queued jobs per queue',
     cmd: %q(rr 'pp Delayed::Job.where(failed_at: nil).group(:queue).count') },
+  { id: 'c-drain-snapshot', kind: :cmd, desc: 'Snapshot of the pending job ids and classes before the workers start (tmp/runbook/<env>/drain-snapshot.tsv)',
+    cmd: %q(scripts/drain_monitor.rb "$ENV" snapshot) },
   { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
-  { id: 'c-drain-rate', kind: :cmd, desc: 'Drain rate with the workers running (jobs/s over DRAIN_SECONDS, default 120), projected to the PROD forecast (PROD_JOBS, default 437430)',
-    cmd: %q(pending() { db 'psql -At "$POSTGRES_DB" -c "select count(*) from delayed_jobs where failed_at is null and cron is null"' </dev/null; }
-      a=$(pending); t0=$(date +%s); sleep "${DRAIN_SECONDS:-120}"; b=$(pending); t1=$(date +%s)
-      awk -v a="$a" -v b="$b" -v s="$((t1 - t0))" -v prod="${PROD_JOBS:-437430}" 'BEGIN { r = (a - b) / s
-        printf "pending %d -> %d in %ds = %.1f jobs/s (%d done); ", a, b, s, r, a - b
-        if (r > 0) printf "PROD %d jobs = about %.0f min\n", prod, prod / r / 60; else print "no progress, are the workers running?" }') },
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob', expect: /\A(?!.*ComputeMetricsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
+  # Runs until the snapshot is worked off (PROD: hours), prints per class every INTERVAL s (default 60). Ctrl-C prints the summary; `redo` resumes.
+  # PROD_FORECAST=/path/enqueued_jobs_forecast.csv adds the PROD projection from the rate seen here.
+  { id: 'c-drain-watch', kind: :cmd, desc: 'Drain progress and rate per job class, every minute, until the snapshot is worked off',
+    cmd: %q(scripts/drain_monitor.rb "$ENV" watch) },
 
   # Cleanup after the deployment (phase D of the guide): undo everything that was only temporary.
   { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks)', expect: /\A0\Z/,
