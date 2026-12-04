@@ -51,6 +51,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       classes: { 'Decidim::ParticipatoryDocuments::DocumentsController' => '9d6777b9ac0147c26b8c74a8a1ff3154' }
     }
   },
+  'app/overrides/helpers/decidim/participatory_documents/documents_helper_override.rb' => {
+    description: 'Participatory documents: only admins and space role holders preview an unpublished document (the admin role helper raised for other logged-in users, 500)',
+    targets: {
+      methods: { 'Decidim::ParticipatoryDocuments::DocumentsHelper#preview_mode?' => 'cfd532624abbbeefefb3e0ef31d37b99' }
+    }
+  },
   'app/overrides/forms/decidim/system/update_organization_form_override.rb' => {
     description: 'Adds the tenant_type and aspsms attributes to the system organization form',
     targets: {
