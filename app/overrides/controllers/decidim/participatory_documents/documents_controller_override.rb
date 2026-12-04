@@ -8,6 +8,9 @@ Decidim::ParticipatoryDocuments::DocumentsController.class_eval do
   before_action :pdf_custom_style_with_resize
 
   def pdf_custom_style_with_resize
+    # A component without a document (2 published ones on INT) would raise on nil, answering 500
+    return if document.nil?
+
     @pdf_custom_style =
       begin
         css = <<~CSS
