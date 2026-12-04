@@ -112,6 +112,12 @@ STEPS = [
   { id: 'c-queued-jobs', kind: :cmd, desc: 'Queued jobs per queue',
     cmd: %q(rr 'pp Delayed::Job.where(failed_at: nil).group(:queue).count') },
   { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
+  { id: 'c-drain-rate', kind: :cmd, desc: 'Drain rate with the workers running (jobs/s over DRAIN_SECONDS, default 120), projected to the PROD forecast (PROD_JOBS, default 437430)',
+    cmd: %q(pending() { db 'psql -At "$POSTGRES_DB" -c "select count(*) from delayed_jobs where failed_at is null and cron is null"' </dev/null; }
+      a=$(pending); t0=$(date +%s); sleep "${DRAIN_SECONDS:-120}"; b=$(pending); t1=$(date +%s)
+      awk -v a="$a" -v b="$b" -v s="$((t1 - t0))" -v prod="${PROD_JOBS:-437430}" 'BEGIN { r = (a - b) / s
+        printf "pending %d -> %d in %ds = %.1f jobs/s (%d done); ", a, b, s, r, a - b
+        if (r > 0) printf "PROD %d jobs = about %.0f min\n", prod, prod / r / 60; else print "no progress, are the workers running?" }') },
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob', expect: /\A(?!.*ComputeMetricsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
 
