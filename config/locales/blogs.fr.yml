@@ -1,0 +1,11 @@
+# The blog sorting labels exist in Decidim's en locale only (de: config/locales/de.yml). Kept out of a fr.yml on purpose:
+# i18n-tasks would take fr as a locale of this app and report every key of en as missing.
+fr:
+  decidim:
+    blogs:
+      posts:
+        orders:
+          label: Trier les articles par
+          most_commented: Les plus commentés
+          random: Ordre aléatoire
+          recent: Les plus récents

@@ -112,6 +112,8 @@ ignore_missing:
 ## Keys read by decidim-verifications controllers from the gem, not from app/:
 ignore_unused:
 - 'decidim.verifications.sms.authorizations.update.*'
+## Blog sorting labels read by decidim-blogs views from the gem (the gem has en only; de here, fr in config/locales/blogs.fr.yml):
+- 'decidim.blogs.posts.orders.*'
 
 ## Consider these keys used:
 # ignore_unused:

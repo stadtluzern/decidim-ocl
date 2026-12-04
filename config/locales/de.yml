@@ -55,6 +55,13 @@ de:
       titles:
         areas: Gebiete
         scope_types: Scope types
+    blogs:
+      posts:
+        orders:
+          label: Beiträge sortieren nach
+          most_commented: Meistkommentiert
+          random: Zufällige Reihenfolge
+          recent: Neueste
     budgets:
       projects:
         budget_summary:

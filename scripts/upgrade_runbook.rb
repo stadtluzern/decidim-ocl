@@ -98,6 +98,11 @@ STEPS = [
   { id: 'c-migrate-survey-settings', kind: :cmd, desc: 'Copy the old survey settings (open, anonymous, announcement, dates) onto the surveys',
     expect: /APPLIED: \d+ surveys/,
     cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/migrate_survey_settings.rb) },
+  # The 0.31 migration copies the home page link (organization cta_button_path) into the hero block as it is; ImpulsKöniz has `users/sign_in`
+  # without a leading slash. Idempotent. Dry run: scripts/fix_hero_cta_paths.rb without APPLY=1.
+  { id: 'c-fix-hero-cta-paths', kind: :cmd, desc: 'Add the leading / to relative home page links in the hero blocks',
+    expect: /APPLIED: \d+ hero/,
+    cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/fix_hero_cta_paths.rb) },
   # Rack::Attack bans the IP after failed logins. It is off for the smoke test (INT: real users, shared office IP; PROD: the
   # team is on the allowlist during the deployment) and switched on again in the d- steps (deployment repo: rack-attack-off, 3-cleanup).
   { id: 'c-rack-attack-off', kind: :manual, desc: 'Deployment repo: rack-attack-off on main, ArgoCD sync done, rails pod up (temporary)' },
