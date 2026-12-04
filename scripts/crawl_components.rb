@@ -11,7 +11,7 @@
 # DEV/INT only with a throwaway user. On PROD use an existing account that is allowed to log in; GET requests change nothing
 # except the sign-in tracking fields of that user (which also enqueues one FindAndUpdateDescendantsJob per login).
 require 'warden/test/helpers'
-include Warden::Test::Helpers
+include Warden::Test::Helpers # rubocop:disable Style/MixinUsage
 
 Warden.test_mode!
 Rails.application.env_config['action_dispatch.show_exceptions'] = :none
@@ -62,6 +62,6 @@ paths.each_with_index do |entry, i|
   puts "  #{i + 1}/#{paths.size}" if ((i + 1) % 100).zero?
 end
 
-puts "#{org.host}: #{paths.size} pages as #{user.email}, #{statuses.sort_by { _1.to_s }.map { |s, n| "#{s}=#{n}" }.join(' ')}"
+puts "#{org.host}: #{paths.size} pages as #{user.email}, #{statuses.sort_by(&:to_s).map { |s, n| "#{s}=#{n}" }.join(' ')}"
 puts bad.empty? ? 'ALL OK' : "PROBLEMS (#{bad.size}):"
 puts bad

@@ -83,6 +83,7 @@ def rename_filter_texts!(filters, old, new)
   end
 end
 
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
 def apply!(plan, rules, log)
   roots = plan['imported_taxonomies']
   find = lambda do |table, root|
@@ -151,7 +152,10 @@ def apply!(plan, rules, log)
   end
 end
 
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
+
 # Replays what the importer resolves by name; returns problems.
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 def check(plan)
   problems = []
   plan['imported_taxonomies'].each do |table, roots|
@@ -175,8 +179,10 @@ def check(plan)
   problems
 end
 
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+
 def content_gids(plan)
-  plan['imported_taxonomies'].values.reject { _1.is_a?(Array) }.flat_map do |roots|
+  plan['imported_taxonomies'].values.grep_v(Array).flat_map do |roots|
     roots.values.flat_map { |r| r['taxonomies'].values.flat_map { counts(_1)[:gids] } }
   end
 end
@@ -186,7 +192,7 @@ FileUtils.mkdir_p(OUT_DIR)
 report = []
 failed = false
 
-Dir.glob("#{IN_DIR}/*_plan.json").sort.each do |file|
+Dir.glob("#{IN_DIR}/*_plan.json").each do |file|
   plan = JSON.parse(File.read(file))
   host = plan.dig('organization', 'host')
   key = tenant(host)

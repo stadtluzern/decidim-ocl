@@ -24,8 +24,6 @@ SQL
 
 conn = ActiveRecord::Base.connection
 hosts = conn.select_rows('SELECT id, host FROM decidim_organizations').to_h { |id, host| [id.to_i, host] }
-rows = []
-
 # 1 search
 comments = conn.select_rows(<<~SQL.squish)
   WITH space AS (#{SPACES}), root AS (
@@ -44,7 +42,7 @@ comments = conn.select_rows(<<~SQL.squish)
    WHERE c.settings->'global'->>'comments_enabled' = 'false'
    GROUP BY s.org, c.id, c.manifest_name, r.t, r.id ORDER BY 1, 2
 SQL
-comments.each { |org, comp, manifest, type, id, n| rows << ['search', hosts[org.to_i], "component #{comp} (#{manifest})", "#{type.demodulize} #{id}", "#{n} comment(s) on a commentable with comments disabled"] }
+rows = comments.map { |org, comp, manifest, type, id, n| ['search', hosts[org.to_i], "component #{comp} (#{manifest})", "#{type.demodulize} #{id}", "#{n} comment(s) on a commentable with comments disabled"] } # rubocop:disable Metrics/ParameterLists
 
 # 2 cta
 # (the column is gone after the 0.31 migration; then the link sits in the hero block and this check is skipped)
@@ -66,7 +64,7 @@ conn.select_rows(<<~SQL.squish).each { |org, comp, type, sid, n| rows << ['accou
 SQL
 
 # 4 documents
-conn.select_rows(<<~SQL.squish).each { |org, comp, type, sid, pub, slug| rows << ['documents', hosts[org.to_i], "component #{comp}", "#{type.demodulize} #{sid} #{slug}", "document not published, #{pub ? 'component published: logged-in participants get a 500' : 'component unpublished'}"] }
+conn.select_rows(<<~SQL.squish).each { |org, comp, type, sid, pub, slug| rows << ['documents', hosts[org.to_i], "component #{comp}", "#{type.demodulize} #{sid} #{slug}", "document not published, #{pub ? 'component published: logged-in participants get a 500' : 'component unpublished'}"] } # rubocop:disable Metrics/ParameterLists
   WITH space AS (#{SPACES})
   SELECT s.org, c.id, c.participatory_space_type, c.participatory_space_id, c.published_at IS NOT NULL,
          coalesce((SELECT slug FROM decidim_participatory_processes p WHERE c.participatory_space_type = 'Decidim::ParticipatoryProcess' AND p.id = c.participatory_space_id),
@@ -89,4 +87,4 @@ end
 
 puts 'check,host,what,detail,note'
 rows.each { |r| puts r.map { |v| v.to_s.include?(',') ? "\"#{v}\"" : v }.join(',') }
-$stderr.puts rows.group_by(&:first).map { |check, list| "#{check}: #{list.size}" }.join(', ')
+warn rows.group_by(&:first).map { |check, list| "#{check}: #{list.size}" }.join(', ')

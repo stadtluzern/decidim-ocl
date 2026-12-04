@@ -7,7 +7,7 @@
 #   HOST=<tenant host> USER_EMAIL=<participant> COMPONENT_PATH=/assemblies/schadenmelden/f/498 \
 #     bundle exec rails runner scripts/report_flow_check.rb
 require 'warden/test/helpers'
-include Warden::Test::Helpers
+include Warden::Test::Helpers # rubocop:disable Style/MixinUsage
 
 Warden.test_mode!
 ActionController::Base.allow_forgery_protection = false

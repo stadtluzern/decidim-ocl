@@ -11,7 +11,7 @@
 #
 # Columns: host, surveys (with a component and space), open_029 (allow_answers true in the effective step), open_published (also the
 # survey's component and space are published; these are the ones visitors see), open_published_not_ended (global ends_at not passed).
-rows = ActiveRecord::Base.connection.select_rows(<<~SQL.split.join(' '))
+rows = ActiveRecord::Base.connection.select_rows(<<~SQL.squish.split.join(' '))
   WITH surv AS (
     SELECT s.id AS sid, c.published_at IS NOT NULL AS cpub, c.participatory_space_type AS st, c.participatory_space_id AS sp, c.settings
       FROM decidim_surveys_surveys s JOIN decidim_components c ON c.id = s.decidim_component_id),

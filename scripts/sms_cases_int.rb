@@ -5,7 +5,8 @@
 #
 #   HOST=test.deinklima.ch USER_EMAIL=burkhalter+smoke-deinklima@puzzle.ch bundle exec rails runner scripts/sms_cases_int.rb
 require 'warden/test/helpers'
-include Warden::Test::Helpers
+include Warden::Test::Helpers # rubocop:disable Style/MixinUsage
+
 Warden.test_mode!
 ActionController::Base.allow_forgery_protection = false
 Rails.application.env_config['action_dispatch.show_exceptions'] = :none
@@ -14,7 +15,7 @@ Rails.application.env_config['action_dispatch.show_exceptions'] = :none
 class FakeSmsGateway
   def initialize(*); end
 
-  def deliver_code = true
+  def deliver_code = true # rubocop:disable Naming/PredicateMethod -- Decidim's gateway interface
 end
 
 org = Decidim::Organization.find_by!(host: ENV.fetch('HOST'))
@@ -59,7 +60,7 @@ ActiveRecord::Base.transaction do
   puts "   locked body has locked text: #{s.response.body.include?('Zu viele fehlgeschlagene')}"
 
   puts '-- B: lock runs out (unlock_in passed), right code works'
-  auth.call.update_columns(locked_at: (Decidim.verification_unlock_in + 1.minute).ago)
+  auth.call.update_columns(locked_at: (Decidim.verification_unlock_in + 1.minute).ago) # rubocop:disable Rails/SkipsModelValidations
   s = session.call
   s.put(base, params: { confirmation: { verification_code: code } })
   step.call('right code after lock expired', s)
@@ -71,7 +72,7 @@ ActiveRecord::Base.transaction do
   s.post(base, params: { mobile_phone: { mobile_phone_number: '+41791234567' } })
   code = auth.call.verification_metadata['verification_code']
   meta = auth.call.verification_metadata.merge('code_sent_at' => (Decidim.verification_code_expiry_minutes + 1).minutes.ago.iso8601)
-  auth.call.update_columns(verification_metadata: meta)
+  auth.call.update_columns(verification_metadata: meta) # rubocop:disable Rails/SkipsModelValidations
   s.put(base, params: { confirmation: { verification_code: code } })
   step.call('right code, sent 11 min ago', s)
   puts "   metadata cleared=#{auth.call.verification_metadata.blank?}"

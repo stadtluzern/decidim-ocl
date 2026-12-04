@@ -9,7 +9,7 @@ Decidim::Organization.order(:id).each do |org|
   spaces = [Decidim::ParticipatoryProcess, Decidim::Assembly, Decidim::Conference, Decidim::Initiative].select(&:table_exists?).flat_map do |klass|
     klass.where(decidim_organization_id: org.id).to_a
   end
-  space_keys = spaces.map { |s| [s.class.name, s.id] }.to_set
+  space_keys = spaces.to_set { |s| [s.class.name, s.id] }
   rows = []
 
   Decidim::Component.where(manifest_name: 'pages').find_each do |c|

@@ -1,8 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# rubocop:disable Rails/TimeZone -- plain Ruby (no ActiveSupport), runs on the laptop
-
 # Queue drain monitor for the 0.31 upgrade (decidim.swiss#228), runbook steps c-drain-snapshot and c-drain-watch.
 #
 #   scripts/drain_monitor.rb <env> snapshot   # once, BEFORE the workers start: pending job ids + class -> tmp/runbook/<env>/drain-snapshot.tsv
@@ -35,7 +33,7 @@ OC = ENV.fetch('OC_ARGS', "-n pitc-decidim-stlu-#{env}").split
 FileUtils.mkdir_p(DIR)
 
 # The class a job is counted under: the ActiveJob class, the mailer for mail jobs, else the YAML object of a plain Delayed job.
-CLASS_SQL = <<~SQL.split.join(' ')
+CLASS_SQL = <<~SQL.split.join(' ') # rubocop:disable Rails/SquishedSQLHeredocs -- plain Ruby, no ActiveSupport#squish
   coalesce(
     case when handler like '%MailDeliveryJob%'
          then 'MailDeliveryJob ' || coalesce(substring(handler from 'arguments:\\s*-\\s*([A-Za-z0-9_:]+)'), '?') end,
@@ -69,7 +67,7 @@ if command == 'snapshot'
 
   rows = sql("select id, #{CLASS_SQL} from #{TABLE} where failed_at is null and cron is null order by id")
   File.write(SNAPSHOT, rows.join("\n") << "\n")
-  puts "snapshot #{Time.now.iso8601}: #{rows.size} pending jobs -> #{SNAPSHOT}"
+  puts "snapshot #{Time.now.getlocal.iso8601}: #{rows.size} pending jobs -> #{SNAPSHOT}"
   tally = rows.map { _1.split('|', 2).last }.tally.sort_by { |_, n| -n }
   puts table(tally.map { |c, n| [c, n] }, %w[class jobs])
   exit
@@ -91,7 +89,7 @@ summary = lambda do
   next unless last
 
   span_min = (last[:time] - first[:time]) / 60.0
-  puts "\nSummary (#{Time.now.iso8601}), #{last[:drained_total]} of #{snap.size} snapshot jobs worked off, #{last[:failed_total]} failed, " \
+  puts "\nSummary (#{Time.now.getlocal.iso8601}), #{last[:drained_total]} of #{snap.size} snapshot jobs worked off, #{last[:failed_total]} failed, " \
        "#{last[:pending_total]} pending, #{last[:fresh]} new since the snapshot"
   # Only the rows counted exactly (PaperTrailJob, follows); the mail rows are estimates and double-count the kept ones.
   forecast = ENV['PROD_FORECAST'] && File.exist?(ENV['PROD_FORECAST']) ? CSV.read(ENV['PROD_FORECAST'], headers: true).select { _1['basis'] == 'exact' }.to_h { [_1['job_class'], _1['count'].to_i] } : {}
@@ -99,7 +97,7 @@ summary = lambda do
     d = last[:per][cls][:drained]
     a = active[cls]
     mins = a[:from] && a[:to] && a[:to] > a[:from] ? (a[:to] - a[:from]) / 60.0 : nil
-    rate = mins && mins.positive? ? (d - a[:base]) / mins : nil
+    rate = mins&.positive? ? (d - a[:base]) / mins : nil
     proj = if forecast[cls] && rate&.positive?
              "#{forecast[cls]} jobs = #{(forecast[cls] / rate).round} min"
            else
@@ -124,10 +122,10 @@ end
 
 puts "watching #{snap.size} snapshot jobs every #{INTERVAL}s (Ctrl-C prints the summary, run again to resume)"
 loop do
-  tick = Time.now
+  tick = Time.now.getlocal
   begin
-    pending = sql("select id from #{TABLE} where failed_at is null and cron is null").map(&:to_i).to_set
-    failed = sql("select id from #{TABLE} where failed_at is not null").map(&:to_i).to_set
+    pending = sql("select id from #{TABLE} where failed_at is null and cron is null").to_set(&:to_i)
+    failed = sql("select id from #{TABLE} where failed_at is not null").to_set(&:to_i)
   rescue SqlError => e
     warn "#{tick.strftime('%F %T')}  tick skipped, database not reachable: #{e.message}"
     sleep INTERVAL
@@ -157,7 +155,7 @@ loop do
     end
     next if d[:pending].zero? && d[:failed].zero? && (delta.nil? || delta.zero?) && prev
 
-    rate = minutes && minutes.positive? ? delta / minutes : nil
+    rate = minutes&.positive? ? delta / minutes : nil
     eta = rate&.positive? ? "#{(d[:pending] / rate).ceil} min" : '-'
     [cls, n, d[:drained], d[:pending], d[:failed], rate ? format('%.0f', rate) : '-', eta]
   end
@@ -169,6 +167,6 @@ loop do
   prev = last
   break if last[:pending_total].zero?
 
-  sleep [INTERVAL - (Time.now - tick), 1].max
+  sleep [INTERVAL - (Time.now.getlocal - tick), 1].max
 end
 summary.call
