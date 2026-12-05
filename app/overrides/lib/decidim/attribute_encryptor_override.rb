@@ -5,16 +5,21 @@
 # four SMTP passwords; without this every mail would fail with InvalidMessage), older values are SHA1 (PROD: 21 authorization
 # values from 2021 to 2024), see decidim.swiss#228. Like the digest pin in config/application.rb we write SHA256 and read SHA256 first,
 # then SHA1. Nothing is re-encrypted; old SHA1 values stay readable.
-Decidim::AttributeEncryptor.singleton_class.prepend(
-  Module.new do
+Decidim::AttributeEncryptor.class_eval do
+  class << self
     def cryptor
       @cryptor ||= build_cryptor(OpenSSL::Digest::SHA256)
     end
 
     def decrypt(string_encrypted)
-      super
-    rescue ActiveSupport::MessageEncryptor::InvalidMessage
-      sha1_cryptor.decrypt_and_verify(string_encrypted)
+      return if string_encrypted.blank?
+      return string_encrypted unless string_encrypted.is_a?(String)
+
+      begin
+        cryptor.decrypt_and_verify(string_encrypted)
+      rescue ActiveSupport::MessageEncryptor::InvalidMessage
+        sha1_cryptor.decrypt_and_verify(string_encrypted)
+      end
     end
 
     private
@@ -29,4 +34,4 @@ Decidim::AttributeEncryptor.singleton_class.prepend(
       ActiveSupport::MessageEncryptor.new(key)
     end
   end
-)
+end
