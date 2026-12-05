@@ -5,7 +5,7 @@ require 'factory_bot_rails'
 require 'decidim/core/test/factories'
 
 # Inactive-account deletion runs only for the organizations listed in DELETE_INACTIVE_ACCOUNTS_ORGANIZATION_IDS (#228).
-class DeleteInactiveAccountsTest < ActiveJob::TestCase
+class DeleteInactiveAccountsJobTest < ActiveJob::TestCase
   include FactoryBot::Syntax::Methods
 
   setup do
@@ -29,13 +29,13 @@ class DeleteInactiveAccountsTest < ActiveJob::TestCase
   end
 
   def test_only_listed_organizations
-    with_env("#{@luzern.id}, #{@winterthur.id}") { DeleteInactiveAccounts.perform_now }
+    with_env("#{@luzern.id}, #{@winterthur.id}") { DeleteInactiveAccountsJob.perform_now }
 
     assert_equal [@luzern, @winterthur].sort_by(&:id), enqueued_organizations.sort_by(&:id)
   end
 
   def test_nothing_without_tenants
-    with_env(nil) { DeleteInactiveAccounts.perform_now }
+    with_env(nil) { DeleteInactiveAccountsJob.perform_now }
 
     assert_empty enqueued_organizations
   end

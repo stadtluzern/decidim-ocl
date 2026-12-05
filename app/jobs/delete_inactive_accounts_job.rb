@@ -8,7 +8,7 @@
 # set per overlay in the deployment repo, ids differ per environment); without it the job is not
 # scheduled and does nothing. Ids, not tenant_type: inactive organizations share tenant types with
 # active ones. #228 (C1): all four tenants, 3 years.
-class DeleteInactiveAccounts < CronJob
+class DeleteInactiveAccountsJob < CronJob
   self.cron_expression = '0 0 * * *'
 
   def self.organization_ids

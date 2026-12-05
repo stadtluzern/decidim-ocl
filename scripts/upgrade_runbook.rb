@@ -116,12 +116,15 @@ STEPS = [
   # tenant_type: the inactive gemeinsamer.space also has tenant_type winterthur (DEV rehearsal: 6 of 13 mails).
   { id: 'c-suppress-user-group-mails', kind: :once, desc: 'Delete queued user group mails except Winterthur',
     cmd: %q(rr 'keep = Decidim::Organization.select { _1.host.include?("winterthur") }.map(&:id); jobs = Delayed::Job.where("handler LIKE ?", "%UserGroupMailer%").reject { |j| keep.include?(Decidim::User.find_by(id: j.handler[%r{Decidim::User/(\d+)}, 1])&.decidim_organization_id) }; puts "kept for #{keep.inspect}, deleted #{jobs.size}"; jobs.each(&:destroy)') },
+  # remove_deleted_users_left_data destroys versions the data migration already queued jobs for: they would retry for ~20 days.
+  { id: 'c-prune-orphan-version-jobs', kind: :cmd, desc: 'Delete queued PaperTrail migration jobs whose version is gone (dry run first, see the script)', expect: /PRUNED: \d+/,
+    cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/prune_orphan_version_jobs.rb) },
   { id: 'c-queued-jobs', kind: :cmd, desc: 'Queued jobs per queue',
     cmd: %q(rr 'pp Delayed::Job.where(failed_at: nil).group(:queue).count') },
   { id: 'c-drain-snapshot', kind: :cmd, desc: 'Snapshot of the pending job ids and classes before the workers start (tmp/runbook/<env>/drain-snapshot.tsv)',
     cmd: %q(scripts/drain_monitor.rb "$ENV" snapshot) },
   { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
-  { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob', expect: /\A(?!.*ComputeMetricsJob).*SendNotificationMailDigestDailyJob/m,
+  { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob, DeleteInactiveAccountsJob scheduled', expect: /\A(?!.*ComputeMetricsJob)(?=.*DeleteInactiveAccountsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
   # Runs until the snapshot is worked off (PROD: hours), prints per class every INTERVAL s (default 60). Ctrl-C prints the summary; `redo` resumes.
   # PROD_FORECAST=/path/enqueued_jobs_forecast.csv adds the PROD projection from the rate seen here.

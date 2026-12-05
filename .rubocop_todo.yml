@@ -323,7 +323,7 @@ Style/HashSyntax:
 # This cop supports safe autocorrection (--autocorrect).
 Style/IfUnlessModifier:
   Exclude:
-    - 'app/jobs/delete_inactive_accounts.rb'
+    - 'app/jobs/delete_inactive_accounts_job.rb'
     - 'app/overrides/controllers/concerns/decidim_ocl/participatory_space_context_override.rb'
     - 'app/overrides/decidim_awesome/admin/checks_controller_override.rb'
     - 'bin/bundle'
