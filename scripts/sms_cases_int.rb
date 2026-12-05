@@ -80,7 +80,7 @@ ActiveRecord::Base.transaction do
   puts '-- D: texts per locale (key lookups, no fallback)'
   %w[update.locked update.expired].each do |k|
     %i[de it fr en].each do |l|
-      t = I18n.backend.send(:lookup, l, "decidim.verifications.sms.authorizations.#{k}")
+      t = I18n.backend.backends.find { _1.is_a?(I18n::Backend::Simple) }.send(:lookup, l, "decidim.verifications.sms.authorizations.#{k}")
       puts format('   %-15s %-3s %s', k, l, t ? t[0, 90] : '-- MISSING (falls back to de) --')
     end
   end

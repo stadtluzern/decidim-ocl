@@ -1,0 +1,10 @@
+# Decidim has no Italian text for the 0.31.8 SMS lock/expiry messages (they fall back to German). deinklima.ch offers Italian.
+# Kept out of an it.yml on purpose: i18n-tasks would take it as a locale of this app and report every key of en as missing.
+it:
+  decidim:
+    verifications:
+      sms:
+        authorizations:
+          update:
+            expired: Il codice di verifica è scaduto. Richiedine uno nuovo.
+            locked: Troppi tentativi falliti. Riprova più tardi o richiedi un nuovo codice.
