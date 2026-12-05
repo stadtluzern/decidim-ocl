@@ -57,6 +57,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       methods: { 'Decidim::ParticipatoryDocuments::DocumentsHelper#preview_mode?' => 'cfd532624abbbeefefb3e0ef31d37b99' }
     }
   },
+  'app/overrides/lib/decidim/attribute_encryptor_override.rb' => {
+    description: 'Encrypted attributes: reads fall back to the SHA256 key (values written by the 0.29 app since load_defaults 7.0), writes stay SHA1 like Decidim 0.31',
+    targets: {
+      files: { 'lib/decidim/attribute_encryptor.rb' => '8e65776351bc9bd0df4759aa6f5db91a' }
+    }
+  },
   'app/overrides/forms/decidim/system/update_organization_form_override.rb' => {
     description: 'Adds the tenant_type and aspsms attributes to the system organization form',
     targets: {
