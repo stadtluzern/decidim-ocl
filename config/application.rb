@@ -13,10 +13,11 @@ module DecidimOCL
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 7.2
 
-    # Rails used SHA1 to encrypt attributes before, now it uses SHA256
-    # HACK: keep the old SHA1 algorithm so existing encrypted data stays readable
-    config.active_support.hash_digest_class = OpenSSL::Digest::SHA1
-    config.active_support.key_generator_hash_digest_class = OpenSSL::Digest::SHA1
+    # Pin the digests instead of relying on load_defaults: SHA256 for key derivation (cookies, signed ids, Devise tokens) and signatures.
+    # Decidim 0.31 encrypts attributes with its own key, see app/overrides/lib/decidim/attribute_encryptor_override.rb. Signed ids written
+    # with the older digests stay valid through the rotations in config/initializers/message_verifiers_rotates.rb.
+    config.active_support.hash_digest_class = OpenSSL::Digest::SHA256
+    config.active_support.key_generator_hash_digest_class = OpenSSL::Digest::SHA256
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers
