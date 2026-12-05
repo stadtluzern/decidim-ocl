@@ -48,7 +48,7 @@ class SqlError < StandardError; end
 def sql(query)
   3.times do |attempt|
     out, err, status = Open3.capture3('oc', *OC, 'exec', '-i', 'postgresql-0', '-c', 'postgresql', '--', 'bash', '-c',
-                                      'psql -At -F "|" "$POSTGRES_DB"', stdin_data: query)
+                                      'psql -v ON_ERROR_STOP=1 -At -F "|" "$POSTGRES_DB"', stdin_data: query)
     return out.lines.map(&:chomp) if status.success?
 
     sleep 5 if attempt < 2
