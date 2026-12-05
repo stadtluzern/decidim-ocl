@@ -12,12 +12,15 @@ require 'csv'
 conn = ActiveRecord::Base.connection
 secret = Rails.application.secret_key_base
 serializer = defined?(ActiveSupport::Messages::SerializerWithFallback) ? ActiveSupport::Messages::SerializerWithFallback[:json_allow_marshal] : Marshal
+# Rails 7.0 (PROD today) has no url_safe option, its messages are standard base64 anyway
+options = { serializer: }
+options[:url_safe] = false if Gem::Version.new(ActiveSupport::VERSION::STRING) >= Gem::Version.new('7.1')
 combos = {}
 %w[SHA1 SHA256].each do |key_digest|
   key = ActiveSupport::KeyGenerator.new(secret, iterations: 1000, hash_digest_class: OpenSSL::Digest.const_get(key_digest))
                                    .generate_key('ActiveStorage')
   %w[SHA1 SHA256].each do |digest|
-    combos["key #{key_digest} / digest #{digest}"] = ActiveSupport::MessageVerifier.new(key, digest:, serializer:, url_safe: false)
+    combos["key #{key_digest} / digest #{digest}"] = ActiveSupport::MessageVerifier.new(key, digest:, **options)
   end
 end
 
