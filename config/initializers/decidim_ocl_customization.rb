@@ -15,6 +15,7 @@ Rails.application.config.to_prepare do
     # [Decidim::GuestMeetingRegistration::CreateRegistration, DecidimOCL::GuestMeetingRegistration::CreateRegistration],
     [Decidim::Surveys::SurveyConfirmationMailer,            DecidimOCL::Surveys::SurveyConfirmationMailer],
     [Decidim::Proposals::ProposalMetadataCell,              DecidimOCL::Proposals::ProposalMetadataCell],
+    [Decidim::Proposals::Admin::ProposalsHelper,            DecidimOCL::Proposals::Admin::OverdueHelper],
     [Decidim::Assemblies::AssemblyGCell,                    DecidimOCL::Assemblies::AssemblyGCell]
   ].freeze
 

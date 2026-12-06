@@ -143,6 +143,12 @@ DECIDIM_OVERRIDE_CHECKS = {
       methods: { 'Decidim::Proposals::ProposalMetadataCell#state_item' => '8e37102a6ccde60b0c327676338dc8b4' }
     }
   },
+  'app/services/decidim_ocl/proposals/admin/overdue_helper.rb' => {
+    description: 'Reporting proposals: a proposal with a state but no answered_at no longer raises in the evaluation period and the elapsed time (export, OpenDataJob, admin list)',
+    targets: {
+      files: { 'decidim-reporting_proposals/app/helpers/concerns/decidim/reporting_proposals/admin/proposals_helper_override.rb' => 'd9056a8bcadfc66f9f8280360cf28dbe' }
+    }
+  },
   'app/cells/decidim_ocl/assemblies/assembly_g_cell.rb' => {
     description: 'Assembly card falls back to the organization default image',
     targets: {
