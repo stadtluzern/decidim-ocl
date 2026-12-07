@@ -30,10 +30,8 @@ def convert_hintergrundbild(html)
         div.replace(img)
       else
         div.remove_attribute('style')
-        klass = if style.include?('align-items') then 'hintergrundbild__slogan'
-                elsif style.include?('max-width') then 'hintergrundbild__raster'
-                end
-        div['class'] = klass if klass
+        div['class'] = 'hintergrundbild__slogan' if style.include?('align-items')
+        div['class'] = 'hintergrundbild__raster' if style.include?('max-width')
       end
     end
     section.css('h1').each do |h1|

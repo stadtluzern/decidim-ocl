@@ -7,7 +7,7 @@ require 'test_helper'
 class HintergrundbildBannerTest < ActiveSupport::TestCase
   include Decidim::SanitizeHelper
 
-  eval(File.read(Rails.root.join('scripts/fix_hintergrundbild_banner.rb')).split('# --- run').first) # rubocop:disable Security/Eval
+  eval(Rails.root.join('scripts/fix_hintergrundbild_banner.rb').read.split('# --- run').first) # rubocop:disable Security/Eval
 
   OLD = <<~HTML
     <section class="hintergrundbild fullwidth" style="position: relative; width: 100%; aspect-ratio: 2255 / 331; min-height: 200px; overflow: hidden;">
@@ -38,7 +38,7 @@ class HintergrundbildBannerTest < ActiveSupport::TestCase
 
     assert_equal html, convert_hintergrundbild(html)
     rendered = decidim_sanitize_editor_admin(html)
-    %w(hintergrundbild__bild hintergrundbild__slogan hintergrundbild__raster hintergrundbild__titel).each { assert_includes rendered, _1 }
+    %w[hintergrundbild__bild hintergrundbild__slogan hintergrundbild__raster hintergrundbild__titel].each { assert_includes rendered, _1 }
     assert_includes rendered, 'src="/rails/active_storage/blobs/redirect/abc--def/Titel.jpg"'
   end
 
