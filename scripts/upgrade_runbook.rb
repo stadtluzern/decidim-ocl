@@ -46,6 +46,16 @@ TASK_PATTERN = 'taxonomies:(make_plan|import_all_plans|reset_counters)|upgrade:(
 
 JOB_CLASS = 'h[/job_class: (\S+)/, 1]'
 
+# The 0.31 module drops decidim_reporting_proposals_category_valuators without converting it; admins reassign per taxonomy afterwards.
+# One line per assignment plus the header (1 line = nothing to reassign, as on INT). Quoting as in the guide: db 'psql ... -c "..."'.
+RP_CATEGORY_VALUATORS_EXPORT = <<~'CMD'.gsub(/\s*\n\s*/, ' ').strip
+  mkdir -p dumps && db 'psql "$POSTGRES_DB" -c "\copy (select cv.id, cv.valuator_role_type, cv.valuator_role_id, c.id as category_id,
+  c.name->>'"'"'de'"'"' as category, c.decidim_participatory_space_type, c.decidim_participatory_space_id
+  from decidim_reporting_proposals_category_valuators cv join decidim_categories c on c.id = cv.decidim_category_id
+  order by c.decidim_participatory_space_id) to stdout csv header"' > "dumps/rp-category-valuators-$ENV.csv"
+  && wc -l "dumps/rp-category-valuators-$ENV.csv"
+CMD
+
 STEPS = [
   # Phase B
   { id: 'b-0-down', kind: :manual, desc: 'Deployment repo: 0-down on main, ArgoCD sync done, public URLs blocked' },
@@ -63,6 +73,8 @@ STEPS = [
     cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).count') },
   { id: 'b-failed-jobs-export', kind: :cmd, desc: 'Export failed jobs to dumps/',
     cmd: %q(mkdir -p dumps && rr 'puts Delayed::Job.where.not(failed_at: nil).to_json' > "dumps/failed-jobs-$ENV-$(date +%F).json" && ls -lh dumps/failed-jobs-$ENV-*.json) },
+  { id: 'b-rp-category-valuators-export', kind: :cmd, desc: 'Export reporting_proposals category evaluators to dumps/ (the 0.31 migration drops the table)',
+    expect: %r{\A[1-9]\d* dumps/rp-category-valuators-\w+\.csv\Z}, cmd: RP_CATEGORY_VALUATORS_EXPORT },
   { id: 'b-delete-cron-rows', kind: :cmd, desc: 'Delete cron rows (db:migrate recreates them)',
     cmd: %q(rr 'p Delayed::Job.where.not(cron: nil).delete_all') },
 
