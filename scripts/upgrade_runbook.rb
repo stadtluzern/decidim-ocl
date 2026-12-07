@@ -139,15 +139,11 @@ STEPS = [
     cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/prune_orphan_version_jobs.rb) },
   { id: 'c-queued-jobs', kind: :cmd, desc: 'Queued jobs per queue',
     cmd: %q(rr 'pp Delayed::Job.where(failed_at: nil).group(:queue).count') },
-  { id: 'c-drain-snapshot', kind: :cmd, desc: 'Snapshot of the pending job ids and classes before the workers start (tmp/runbook/<env>/drain-snapshot.tsv)',
-    cmd: %q(scripts/drain_monitor.rb "$ENV" snapshot) },
   { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob, DeleteInactiveAccountsJob scheduled', expect: /\A(?!.*ComputeMetricsJob)(?=.*DeleteInactiveAccountsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
-  # Runs until the snapshot is worked off (PROD: hours), prints per class every INTERVAL s (default 60). Ctrl-C prints the summary; `redo` resumes.
-  # PROD_FORECAST=/path/enqueued_jobs_forecast.csv adds the PROD projection from the rate seen here.
-  { id: 'c-drain-watch', kind: :cmd, desc: 'Drain progress and rate per job class, every minute, until the snapshot is worked off',
-    cmd: %q(scripts/drain_monitor.rb "$ENV" watch) },
+  # Rate per job class comes from Grafana (see the guide), not from a script: it needs the SSO session of a browser.
+  { id: 'c-grafana-job-rates', kind: :manual, desc: 'Jobs worked off per job class and minute from Grafana (ruby_delayed_jobs_total, see the guide); record the rates and the PROD projection in the ticket' },
 
   # Cleanup after the deployment (phase D of the guide): undo everything that was only temporary.
   { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks)', expect: /\A0\Z/,
