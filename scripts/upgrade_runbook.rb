@@ -103,6 +103,12 @@ STEPS = [
   { id: 'c-fix-hero-cta-paths', kind: :cmd, desc: 'Add the leading / to relative home page links in the hero blocks',
     expect: /APPLIED: \d+ hero/,
     cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/fix_hero_cta_paths.rb) },
+  # The deinklima title banner is an HTML block with inline styles that 0.31 sanitizes away (#237). The layout is in
+  # app/packs/stylesheets/extra/hintergrundbild.scss (in the image); this moves the stored HTML to classes + <img>. Idempotent.
+  # Dry run: scripts/fix_hintergrundbild_banner.rb without APPLY=1.
+  { id: 'c-fix-hintergrundbild-banner', kind: :cmd, desc: 'deinklima title banner: inline styles to CSS classes (decidim.swiss#237)',
+    expect: /APPLIED: \d+ banner/,
+    cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/fix_hintergrundbild_banner.rb) },
   # Rack::Attack bans the IP after failed logins. It is off for the smoke test (INT: real users, shared office IP; PROD: the
   # team is on the allowlist during the deployment) and switched on again in the d- steps (deployment repo: rack-attack-off, 3-cleanup).
   { id: 'c-rack-attack-off', kind: :manual, desc: 'Deployment repo: rack-attack-off on main, ArgoCD sync done, rails pod up (temporary)' },

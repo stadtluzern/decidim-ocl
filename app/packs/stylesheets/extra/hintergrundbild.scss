@@ -1,0 +1,54 @@
+// Titelbanner der deinklima-Startseite (HTML-Inhaltsblock, decidim.swiss#237).
+// Decidim 0.31 bereinigt Inline-Styles (position, inset, background-image, font-size ... fallen weg), darum steht das Layout hier
+// und der Block trägt nur Klassen. Das Hintergrundbild ist ein <img class="hintergrundbild__bild" src="...">: Tenant-Admins
+// tauschen es im Admin (Inhaltsblock «HTML») über die src-URL, den Slogan über den Text im <h1>.
+// Aufbau und Werte entsprechen der Startseite unter Decidim 0.29.7.
+
+// Der HTML-Block steckt in `.home__section` (container, Padding): für das Banner randlos über die ganze Breite.
+.home__section:has(> .rich-text-display > .hintergrundbild) {
+  max-width: none;
+  padding: 0;
+}
+
+.hintergrundbild {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2255 / 331;
+  min-height: 200px;
+  overflow: hidden;
+
+  &__bild {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  &__slogan {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  &__raster {
+    width: 100%;
+    max-width: 1200px;
+    padding: 0 1rem;
+    box-sizing: border-box;
+  }
+
+  .hintergrundbild__titel {
+    margin: 0 0 0 -130px;
+    font-family: inherit;
+    color: #eaec2e;
+    font-weight: 700;
+    line-height: 1.05;
+    font-size: clamp(3rem, 6.5vw, 7rem);
+  }
+}
