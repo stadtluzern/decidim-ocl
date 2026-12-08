@@ -1,8 +1,20 @@
 # frozen_string_literal: true
 
+# Decidim's after_actions call `mail` without arguments, which counts as "mail was called". A mailer action that
+# deliberately skips `mail(...)` (NotificationsDigestMailer#digest_mail without visible notifications) then no longer
+# gets Action Mailer's NullMail and an empty message without recipient is delivered, failing with
+# "SMTP To address may not be blank". Do nothing in the after_actions if the action did not call `mail`.
+module SkippedMailGuard
+  def set_smtp
+    super if @_mail_was_called
+  end
+end
+
+Decidim::ApplicationMailer.prepend(SkippedMailGuard)
+
 Decidim::ApplicationMailer.class_eval do
   def set_from
-    return if organization.nil?
+    return if organization.nil? || !@_mail_was_called
 
     opts = { scope: 'decidim_ocl.reply_to', default: '' }
     tenant_type = organization.tenant_type.presence
