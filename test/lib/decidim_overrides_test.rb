@@ -70,9 +70,9 @@ DECIDIM_OVERRIDE_CHECKS = {
     }
   },
   'app/overrides/mailers/application_mailer_override.rb' => {
-    description: 'Sets the mailer from address',
+    description: 'Sets the mailer from address; after_actions do nothing if the action skipped mail(...), else a skipped digest mail is delivered without recipient (#228)',
     targets: {
-      methods: { 'Decidim::ApplicationMailer#set_from' => 'adbeafe13e864733c3252b1616a6a161' }
+      methods: { 'Decidim::ApplicationMailer#set_from' => 'adbeafe13e864733c3252b1616a6a161', 'Decidim::ApplicationMailer#set_smtp' => '7c0dbaed5e013078b8c3c4e183203929' }
     }
   },
   'app/overrides/decidim_awesome/admin/checks_controller_override.rb' => {
