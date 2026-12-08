@@ -45,6 +45,9 @@ de:
       filters:
         state_eq:
           label: State
+        suggestions:
+          evaluator_role_ids_has:
+            label: Bewertenden zugewiesen
       menu:
         clean: Datenbereinigung
       models:
@@ -52,6 +55,11 @@ de:
           fields:
             name: Name
             plural: Plural
+      organization:
+        form:
+          machine_translation_display_priority:
+            options:
+              original: Das System zeigt die Informationen in der Sprache an, in der die Autorin oder der Autor sie verfasst hat. Inhalte, die im Admin-Bereich mit manuellen Übersetzungen erstellt wurden, werden mit den dort erfassten Übersetzungen angezeigt.
       titles:
         areas: Gebiete
         scope_types: Scope types
@@ -134,10 +142,17 @@ de:
             offensive: It is racist, anti-semitic, sexist, homophobic or otherwise discriminating or threatening.
             spam: It is obviously spam, unsolicited advertising or similar.
           title: Report a problem
+      survey_multiple_answers:
+        name: Umfrage mit mehrfachen Antworten
       surveys:
         settings:
           global:
+            allow_multiple_answers: Mehrfache Antworten zulassen
+            allow_multiple_answers_help: Wenn aktiviert, können Teilnehmende die Umfrage mehrfach beantworten. Das kann zu schlechten oder unzuverlässigen Daten führen und macht die Umfrage anfälliger für automatisierte Angriffe. Mit Vorsicht verwenden!
             notified_email: Benachrichtigungs-Mails senden an
+          step:
+            allow_multiple_answers: Mehrfache Antworten zulassen
+            allow_multiple_answers_help: Wenn aktiviert, können Teilnehmende die Umfrage mehrfach beantworten. Das kann zu schlechten oder unzuverlässigen Daten führen und macht die Umfrage anfälliger für automatisierte Angriffe. Mit Vorsicht verwenden!
     content_blocks:
       last_blog_posts:
         name: Aktuellste Blog-Einträge
@@ -215,6 +230,36 @@ de:
           modal_button: Modal button
           modal_close: Modal close
           modal_title: Modal title
+    participatory_documents:
+      admin:
+        evaluation_assignments:
+          create:
+            invalid: Beim Zuweisen der Bemerkungen an eine bewertende Person ist ein Fehler aufgetreten
+            success: Die Bemerkungen wurden erfolgreich einer bewertenden Person zugewiesen
+          delete:
+            invalid: Beim Aufheben der Zuweisung von Bemerkungen an eine bewertende Person ist ein Fehler aufgetreten
+            success: Die Zuweisung der bewertenden Person zu den Bemerkungen wurde erfolgreich aufgehoben
+        suggestions:
+          evaluators:
+            assigned_evaluators: Zugewiesene Bewertende
+            evaluators: Bewertende
+            remove_assignment: Zuweisung entfernen
+            remove_assignment_confirmation: Möchten Sie die bewertende Person von dieser Bemerkung entfernen?
+          index:
+            actions:
+              assign_to_evaluator: Einer bewertenden Person zuweisen
+              assign_to_evaluator_button: Zuweisen
+              unassign_from_evaluator: Zuweisung der bewertenden Person aufheben
+              unassign_from_evaluator_button: Aufheben
+      admin_log:
+        evaluation_assignment:
+          create: "%{user_name} hat die Bemerkung %{resource_name} einer bewertenden Person zugewiesen"
+          delete: "%{user_name} hat die Zuweisung einer bewertenden Person zur Bemerkung %{suggestion_title} aufgehoben"
+      models:
+        suggestion:
+          fields:
+            evaluator_ids: Bewertende
+            evaluators: Bewertende
     participatory_processes:
       index:
         participatory_process_group:

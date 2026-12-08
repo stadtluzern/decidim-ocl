@@ -1,0 +1,49 @@
+# Decidim and its modules have no Italian text for these keys (0.31.9, decidim.swiss#228). Kept out of a it.yml on purpose:
+# i18n-tasks would take it as a locale of this app and report every key of en as missing.
+it:
+  decidim:
+    admin:
+      filters:
+        suggestions:
+          evaluator_role_ids_has:
+            label: Assegnato a un valutatore
+      organization:
+        form:
+          machine_translation_display_priority:
+            options:
+              original: Il sistema mostra le informazioni nella lingua usata dall'autore. I contenuti creati dall'amministrazione con traduzioni manuali mostrano i valori tradotti dall'amministratore.
+              translation: Il sistema mostra una traduzione, se disponibile, altrimenti viene usata la lingua originale.
+    core:
+      application_helper:
+        filter_taxonomy_values:
+          all: Tutti
+    participatory_documents:
+      admin:
+        evaluation_assignments:
+          create:
+            invalid: Si è verificato un errore durante l'assegnazione dei suggerimenti a un valutatore
+            success: I suggerimenti sono stati assegnati a un valutatore
+          delete:
+            invalid: Si è verificato un errore durante la rimozione dell'assegnazione dei suggerimenti a un valutatore
+            success: L'assegnazione del valutatore ai suggerimenti è stata rimossa
+        suggestions:
+          evaluators:
+            assigned_evaluators: Valutatori assegnati
+            evaluators: Valutatori
+            remove_assignment: Rimuovi assegnazione
+            remove_assignment_confirmation: Vuoi davvero rimuovere il valutatore da questo suggerimento?
+          index:
+            actions:
+              assign_to_evaluator: Assegna a un valutatore
+              assign_to_evaluator_button: Assegna
+              unassign_from_evaluator: Rimuovi l'assegnazione al valutatore
+              unassign_from_evaluator_button: Rimuovi
+      admin_log:
+        evaluation_assignment:
+          create: "%{user_name} ha assegnato il suggerimento %{resource_name} a un valutatore"
+          delete: "%{user_name} ha rimosso il valutatore dal suggerimento %{suggestion_title}"
+      models:
+        suggestion:
+          fields:
+            evaluator_ids: Valutatori
+            evaluators: Valutatori

@@ -1,0 +1,43 @@
+# Decidim and its modules have no French text for these keys (0.31.9, decidim.swiss#228). Kept out of a fr.yml on purpose:
+# i18n-tasks would take fr as a locale of this app and report every key of en as missing.
+fr:
+  decidim:
+    admin:
+      filters:
+        suggestions:
+          evaluator_role_ids_has:
+            label: Assigné à un évaluateur
+    core:
+      application_helper:
+        filter_taxonomy_values:
+          all: Tout
+    participatory_documents:
+      admin:
+        evaluation_assignments:
+          create:
+            invalid: Une erreur s'est produite lors de l'attribution des suggestions à un évaluateur
+            success: Les suggestions ont été attribuées à un évaluateur
+          delete:
+            invalid: Une erreur s'est produite lors du retrait de l'attribution des suggestions à un évaluateur
+            success: L'attribution de l'évaluateur aux suggestions a été retirée
+        suggestions:
+          evaluators:
+            assigned_evaluators: Évaluateurs assignés
+            evaluators: Évaluateurs
+            remove_assignment: Retirer l'attribution
+            remove_assignment_confirmation: Voulez-vous vraiment retirer l'évaluateur de cette suggestion ?
+          index:
+            actions:
+              assign_to_evaluator: Attribuer à un évaluateur
+              assign_to_evaluator_button: Attribuer
+              unassign_from_evaluator: Retirer l'attribution à l'évaluateur
+              unassign_from_evaluator_button: Retirer
+      admin_log:
+        evaluation_assignment:
+          create: "%{user_name} a attribué la suggestion %{resource_name} à un évaluateur"
+          delete: "%{user_name} a retiré l'évaluateur de la suggestion %{suggestion_title}"
+      models:
+        suggestion:
+          fields:
+            evaluator_ids: Évaluateurs
+            evaluators: Évaluateurs
