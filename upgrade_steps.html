@@ -73,6 +73,10 @@
   .block { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
   .warn::before { content: "⚠ "; color: var(--mid); font-weight: 700; }
   .block::before { content: "⛔ "; }
+  .note { background: var(--accent-soft); border-color: var(--border); border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; border: 1px solid var(--border); }
+  .note::before { content: "ℹ "; color: var(--accent); font-weight: 700; }
+  .now { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius); padding: .7rem 1.1rem; margin: 0 0 1.5rem; }
+  .now ul { margin: .4rem 0 0; }
 
   td.ok, td.bad, td.mid { font-weight: 600; white-space: nowrap; }
   td.ok { color: var(--ok); background: var(--ok-bg) !important; }
@@ -124,9 +128,12 @@
 <div class="layout">
 <nav id="toc"><p class="title">Contents</p></nav>
 <main>
-<h2>⛔ Security warning: decidim_awesome passwordless /system login</h2>
-<div class="block"><b>decidim_awesome 0.14 lets an org admin log into <code>/system</code> as the system admin with the same email, without a password, and <code>link_admin_to_system_admins = :disabled</code> only hides the button.</b> Affects stzh-prod today and stlu from the upgrade on. Before any 0.31 deployment: no system-admin email may also be an org-admin email (<code>rr 'e = Decidim::System::Admin.pluck(:email); pp Decidim::User.where(admin: true, email: e).pluck(:decidim_organization_id, :email)'</code> → <code>[]</code>), and the action must be blocked in code. Details: <a href="planning.html#security-warning-decidim-awesome-passwordless-system-login-affects-stzh-and-stlu">planning</a>.</div>
-
+<div class="now"><b>Now (2026-12-08):</b> the INT rehearsal is complete (image <code>git-911c9dd</code>, tag <code>upgrade-0.31/step-1</code>); we wait for the tenants' INT acceptance and the PROD date.
+  <ul>
+    <li><b>State:</b> <a href="planning.html#11-int-rehearsal-findings-2026-12-03-to-2026-12-05">planning §11, findings and INT state</a> · <a href="planning.html#12-tester-feedback-on-dev-and-our-answers-2026-12-07">§12, tester feedback and answers</a></li>
+    <li><b>Current step:</b> <a href="upgrade_steps.html#2-phase-a-preparation-weeks-before">guide, phase A</a> (acceptance and PROD date); phases B to D follow on the day</li>
+    <li><b>Questions:</b> <a href="open_questions.html">open questions</a> · <a href="planning.html#13-what-we-need-from-the-tenants-before-prod-2026-12-08">planning §13, what we need from the tenants</a> · <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">status post in #228</a></li>
+  </ul></div>
 <h2>1. How the deployment works today (relevant to the steps)</h2>
 <p>Covers both the code repo (<code>stadtluzern/decidim-ocl</code>, branch <code>master</code>, which since 2026-11-25 carries what PROD runs next) and the deployment repo (<code>decidim/deployment</code>, ArgoCD, overlays <code>pitc-decidim-stlu-{dev,int,prod}</code>). One PROD deployment, directly 0.29.7 → 0.31.9. The same guide is used on INT and then on PROD. References like <a href="planning.html#5-5-task-names-checked-against-the-source-code">planning §5.5</a> point to <a href="planning.html">planning.html</a>.</p>
 
@@ -217,6 +224,7 @@ s3()  { local j; j=$(oc get secret ocp4-s3-storage -o json) || return 1   # aws 
 <ul class="todo">
   <li>#228: post the effort estimate (planning §9) and the questions from <a href="open_questions.html">open questions</a>: <code>gh issue comment 228 -R decidim-swiss/decidim.swiss --body-file estimate.md</code><textarea data-note></textarea></li>
   <li>Decisions recorded (open questions A1, A2, A5, B1–B3, C1–C3, C5–C7): link to the #228 comment<textarea data-note></textarea></li>
+  <li>Requests to the tenants answered (planning §13): Dialog Luzern decides on the 5 documents in process 27, all four tenants re-upload the 11 broken images, acceptance dates on INT and the PROD date given<textarea data-note></textarea></li>
   <li>Freeze (in effect since 2026-11-27) announced; maintenance window agreed with the tenants<textarea data-note></textarea></li>
   <li>Our project lead has informed the tenants' project leads, who pass it on to admins and participants: freeze, maintenance window, SMS re-verification, user group mails, "Appearance" page gone, header snippets without JS</li>
   <li>PROD data, all checks below in one run inside a database-enforced read-only transaction with a 30 s statement timeout (exit 1 if a check failed): <code>scripts/phase_a_checks.rb</code>, run as described in its header, output to <code>phase_a_checks.txt</code><textarea data-note></textarea></li>
@@ -340,6 +348,7 @@ s3()  { local j; j=$(oc get secret ocp4-s3-storage -o json) || return 1   # aws 
   <li>Run <code>r decidim_surveys:upgrade:fix_survey_permissions</code></li>
   <li>Survey settings (0.31 reads open/anonymous/announcement/dates from the survey, 0.29 kept them in the component's step settings and Decidim does not migrate them, so every survey is closed after the upgrade). Dry run first, prints counts per tenant and writes nothing: <code>oc exec -i -c rails "$(pod)" -- bundle exec rails runner - &lt; scripts/migrate_survey_settings.rb</code>, then <code>oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - &lt; scripts/migrate_survey_settings.rb</code>. Idempotent. Check afterwards that a survey that was open shows <i>Offen</i> in the component</li>
   <li>Home page link in the hero block (the 0.31 migration copies the organization's <code>cta_button_path</code> as it is; ImpulsKöniz has <code>users/sign_in</code> without a leading slash, which only works on the home page): runbook step <code>c-fix-hero-cta-paths</code>, <code>scripts/fix_hero_cta_paths.rb</code> (dry run without <code>APPLY=1</code>, idempotent). The PROD list of relative links is in the <code>cta</code> lines of <code>scripts/prod_pre_upgrade_checks.rb</code><textarea data-note></textarea></li>
+  <li>Title banner of deinklima (decidim.swiss#237; the 0.31 HTML sanitizer removes the inline styles <code>background-image</code>, <code>position</code> and <code>font-size</code> from the HTML content block, so the banner breaks): runbook step <code>c-fix-hintergrundbild-banner</code>, <code>scripts/fix_hintergrundbild_banner.rb</code> (dry run without <code>APPLY=1</code>, idempotent). It moves the stored HTML to the classes <code>hintergrundbild__bild|slogan|raster|titel</code> of <code>app/packs/stylesheets/extra/hintergrundbild.scss</code> (in the image) and an <code>&lt;img&gt;</code>. Check: the block's HTML has no <code>style=</code> and the home page of deinklima shows image and slogan (INT: HTML and stylesheet verified 2026-12-08, not looked at in a browser)<textarea data-note></textarea></li>
   <li>Smoke test per tenant: log in. After the SHA256 pin (<code>config/application.rb</code>) every cookie signed under the SHA1 pin is invalid: on INT all browser sessions were logged out by the redeploy of 2026-12-05. On PROD the 0.29 app signs with SHA256 since 2026-01-15, so sessions should survive (not verified: check that the admin tab is still logged in right after the upgrade)</li>
   <li>Smoke test per tenant: processes and proposals with taxonomy filters</li>
   <li>Smoke test per tenant: fill in a survey; confirmation mail queued: <code>rr 'p Delayed::Job.where(queue: "mailers").count'</code>. Surveys whose component has a notified e-mail address send a mail in the <code>response_questionnaire:after</code> hook (<code>decidim_ocl_customization.rb</code>) with <code>deliver_now</code>. Without the encryptor override the SMTP password could not be decrypted (SHA256 vs SHA1, see the PROD encryption check) and the participant got a 500 <i>after</i> the response was saved. <b>INT:</b> with the override the organizations' SMTP settings (real servers, e.g. metanet.ch, with working credentials) deliver real mail, and the notified addresses of the INT surveys are real (stadtluzern.ch, puzzle.ch, ...). Test surveys without a notified address, or render the mail only (<code>Mailer.answered(...).message</code>), and decide before <code>2-up</code> what INT does with the mail jobs it works off</li>
@@ -382,9 +391,14 @@ s3()  { local j; j=$(oc get secret ocp4-s3-storage -o json) || return 1   # aws 
   <li>Day 1: Sentry checked for new errors since the deployment</li>
   <li>Day 1: failed jobs: <code>rr 'Delayed::Job.where("failed_at &gt; ?", 1.day.ago).each { |j| puts [j.id, j.handler[/job_class: (\S+)/, 1], j.last_error.to_s.lines.first].join(" | ") }'</code><textarea data-note></textarea></li>
   <li>Day 2: daily digest ran at 04:00: <code>rr 'pp Delayed::Job.where.not(cron: nil).pluck(:handler, :run_at).map { |h, t| [h[/job_class: (\S+)/, 1], t] }'</code> shows the next run of <code>SendNotificationMailDigestDailyJob</code> tomorrow 04:00</li>
+  <li>Day 2: digest mail jobs: a few <code>NotificationsDigestMailer</code> jobs may retry with <code>SMTP To address may not be blank</code> (Decidim mailer bug, planning §11 and §14); no mail is lost, they stop after 25 attempts, or as soon as the mailer override is in the image: <code>rr 'pp Delayed::Job.where(failed_at: nil, cron: nil).where("attempts &gt; 0").group(:last_error).count'</code><textarea data-note></textarea></li>
+  <li>Reports to Decidim (last step): after PROD is accepted, file the reports of <a href="planning.html#14-reports-to-decidim">planning §14</a> at <code>github.com/decidim/decidim</code> (one issue each, search for an existing one first) and add the links to #228<textarea data-note></textarea></li>
   <li>Rollback window closed: delete the local DB dumps and the S3 mirrors (<code>rm -rf dumps/s3-* dumps/stlu-*.sql.gz</code>) after the dumps are on ownCloud<textarea data-note></textarea></li>
   <li>Follow-up: <code>data:migrate</code> added to the <code>migrate-database</code> init container in <code>deployments/base/rails.yaml</code> (shared with stzh)</li>
 </ul>
+
+<h2 id="known-risk-awesome">Known risk: decidim_awesome passwordless /system login</h2>
+<div class="note"><p><b>Status 2026-12-08: reported; assessed as not critical for now.</b> Kept here so it is not forgotten; the checks below stay valid before any 0.31 deployment.</p><b>decidim_awesome 0.14 lets an org admin log into <code>/system</code> as the system admin with the same email, without a password, and <code>link_admin_to_system_admins = :disabled</code> only hides the button.</b> Affects stzh-prod today and stlu from the upgrade on. Before any 0.31 deployment: no system-admin email may also be an org-admin email (<code>rr 'e = Decidim::System::Admin.pluck(:email); pp Decidim::User.where(admin: true, email: e).pluck(:decidim_organization_id, :email)'</code> → <code>[]</code>), and the action must be blocked in code. Details: <a href="planning.html#known-risk-awesome">planning</a>.</div>
 
 </main>
 </div>

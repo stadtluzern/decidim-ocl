@@ -76,6 +76,10 @@
   .block { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
   .warn::before { content: "⚠ "; color: var(--mid); font-weight: 700; }
   .block::before { content: "⛔ "; }
+  .note { background: var(--accent-soft); border-color: var(--border); border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; border: 1px solid var(--border); }
+  .note::before { content: "ℹ "; color: var(--accent); font-weight: 700; }
+  .now { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius); padding: .7rem 1.1rem; margin: 0 0 1.5rem; }
+  .now ul { margin: .4rem 0 0; }
 
   td.ok, td.bad, td.mid { font-weight: 600; white-space: nowrap; }
   td.ok { color: var(--ok); background: var(--ok-bg) !important; }
@@ -116,19 +120,12 @@
 <div class="layout">
 <nav id="toc"><p class="title">Contents</p></nav>
 <main>
-<h2>⛔ Security warning: decidim_awesome passwordless /system login (affects STZH and STLU)</h2>
-<div class="block">
-  <p><b>decidim_awesome 0.14 (the Decidim 0.31 versions: Zürich's <code>362ca4c</code>, our <code>7470edb</code>) lets an organization admin log into <code>/system</code> as the system admin with the same email address, without the system admin's password.</b> One click on the button of awesome's maintenance "checks" page (<code>POST /admin/decidim_awesome/maintenance/checks</code> → <code>ChecksController#system_login</code> → <code>sign_in(:admin, Decidim::System::Admin.find_by(email: current_user.email))</code>). <code>/system</code> controls every tenant: organization settings, SMTP, secrets, admins.</p>
+<div class="now"><b>Now (2026-12-08):</b> the INT rehearsal is complete (image <code>git-911c9dd</code>, tag <code>upgrade-0.31/step-1</code>); we wait for the tenants' INT acceptance and the PROD date.
   <ul>
-    <li><b>On by default:</b> <code>config.link_admin_to_system_admins</code> defaults to <code>true</code>. Zürich has no awesome initializer, so <b>stzh-prod, which runs 0.31, has it enabled now</b>.</li>
-    <li><b><code>:disabled</code> is NOT enough:</b> the setting only hides the button (<code>system_admin?</code> in <code>SystemCheckerHelpers</code>). The controller action does not check it, so a hand-made POST by an org admin with a matching email still logs in. Our <code>config/initializers/decidim_awesome.rb</code> therefore does not close the hole on its own.</li>
-    <li><b>Who can exploit it:</b> anyone who controls an org-admin account whose email equals a system-admin email: a person with both roles, or an attacker who took over such an org-admin account (org-admin logins are usually weaker protected than <code>/system</code>).</li>
-    <li><b>Immediate mitigation, STZH now and STLU before go-live:</b> make sure no system admin shares an email with an organization admin. Read-only check: <code>rr 'e = Decidim::System::Admin.pluck(:email); pp Decidim::User.where(admin: true, email: e).pluck(:decidim_organization_id, :email)'</code> must print <code>[]</code>; otherwise give the system admin a separate address.</li>
-    <li><b>Code fix (both apps):</b> set <code>link_admin_to_system_admins = :disabled</code> <b>and</b> block the action, e.g. an override of <code>Decidim::DecidimAwesome::Admin::ChecksController#system_login</code> that raises <code>ActionController::RoutingError</code> unless <code>DecidimAwesome.enabled?(:link_admin_to_system_admins)</code>. Report upstream to decidim-ice/decidim-module-decidim_awesome.</li>
-  </ul>
-  <p><b>Reproduced</b> in an integration test (<code>test/integration/awesome_system_login_test.rb</code>): with <code>:disabled</code> set but without the override, the POST redirects an org admin into <code>/system</code>. <b>Fixed on this branch</b> by <code>app/overrides/decidim_awesome/admin/checks_controller_override.rb</code> (404 unless the setting is enabled); the same test now passes. STZH: same override on its own branch.</p>
-</div>
-
+    <li><b>State:</b> <a href="planning.html#11-int-rehearsal-findings-2026-12-03-to-2026-12-05">planning §11, findings and INT state</a> · <a href="planning.html#12-tester-feedback-on-dev-and-our-answers-2026-12-07">§12, tester feedback and answers</a></li>
+    <li><b>Current step:</b> <a href="upgrade_steps.html#2-phase-a-preparation-weeks-before">guide, phase A</a> (acceptance and PROD date); phases B to D follow on the day</li>
+    <li><b>Questions:</b> <a href="open_questions.html">open questions</a> · <a href="planning.html#13-what-we-need-from-the-tenants-before-prod-2026-12-08">planning §13, what we need from the tenants</a> · <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">status post in #228</a></li>
+  </ul></div>
 <h2>1. Ticket scope (#228)</h2>
 <ul>
   <li>Upgrade to Decidim <b>0.31.9</b> (ticket said 0.31.7; first targeted 0.31.8, moved to 0.31.9 on 2026-11-27 after the DEV rehearsal, §5.7). <code>openpoke/decidim@0.31-backports</code> (HEAD <code>567b232</code>, merged 2026-11-27) contains all of <code>v0.31.9</code> plus later 0.31-stable backports (e.g. cross-organization taxonomy filter hardening, decidim#18210), version <code>0.31.9</code>. Before: <code>2f36d58</code> = <code>v0.31.8</code> + 66 commits. Only 0.31.8 contains the survey display-conditions fix (<code>inverse_of: :condition_question</code> absent in v0.31.7, see §6), and it carries 5 security advisories plus the verification hardening.</li>
@@ -548,7 +545,494 @@ bin/rails decidim:upgrade:user_groups:remove       # sends mails, see §5.2
   <tr><td>Browser sessions logged out on INT</td><td>The SHA256 pin changes the cookie key</td><td>none</td><td>PROD cookies are SHA256 already; check that an admin tab stays logged in after the upgrade</td></tr>
   <tr><td>"Max attempts reached" in Grafana for <code>ChangeActiveStepInParticipatoryProcessesJob</code> (96 per day)</td><td><code>delayed_cron_job</code> adds 1 to <code>attempts</code> per run, the metric compares it with 25</td><td>none, a metric artifact; the same on PROD and at Zürich</td><td>Exclude cron jobs in any alert on this metric</td></tr>
   <tr><td>Small white popup for space admins ("Add filter")</td><td>Decidim #18268</td><td>none, standard behaviour</td><td>Tell the tenant admins</td></tr>
+  <tr><td>deinklima title banner broken (#237)</td><td>The 0.31 HTML sanitizer removes <code>style</code> attributes (<code>background-image</code>, <code>position</code>, <code>font-size</code>) from HTML content blocks</td><td>CSS classes in <code>app/packs/stylesheets/extra/hintergrundbild.scss</code> (in the image), <code>scripts/fix_hintergrundbild_banner.rb</code> (dry run without <code>APPLY=1</code>, idempotent), runbook step <code>c-fix-hintergrundbild-banner</code></td><td>deinklima only. INT 2026-12-08: the block has no inline style, the public home page keeps the classes, the stylesheet <code>decidim_overrides-*.css</code> has them; not looked at in a browser. PROD: the step runs in phase C</td></tr>
+  <tr><td>Digest mails retry for 25 attempts: <code>SMTP To address may not be blank</code></td><td><code>Decidim::ApplicationMailer</code> has <code>after_action :set_smtp</code> and <code>:set_from</code>; both call <code>mail</code> without arguments, which sets <code>@_mail_was_called</code>, so Action Mailer no longer substitutes a <code>NullMail</code> when an action skips <code>mail(...)</code> on purpose. <code>NotificationsDigestMailer#digest_mail</code> does that for a user whose only notification points to a deleted comment, and an empty message without recipient is delivered</td><td>Override <code>app/overrides/mailers/application_mailer_override.rb</code> with an entry in the overrides check for <code>set_smtp</code>/<code>set_from</code>: written on another machine, <b>not pushed yet</b>, not in the INT image. Report no. 4 in §14</td><td>INT 2026-12-08: 11 jobs, all Winterthur, attempt 11 of 25, one deleted-comment notification each; no mail lost. PROD: expect a few retrying digest jobs after the daily 04:00 run until the override is in the image; cause not checked on 0.29</td></tr>
+  <tr><td>INT state 2026-12-08</td><td>Image <code>git-911c9dd</code> (deployment commit <code>485fcfc</code>), <code>rails</code>, <code>delayed-job</code> and <code>rails-metrics-exporter</code> 1/1; tag <code>upgrade-0.31/step-1</code> moved to <code>911c9dd</code></td><td>0 failed jobs; 11 retrying digest jobs (row above); <code>OpenDataJob</code> retries done; reporting_proposals lists and exports work; 515 users marked "first warning", 0 "second", 0 removed. All <code>run_at</code> were updated by hand on 2026-12-07, so <code>DeleteInactiveAccountsJob</code> ran once at 10:21 instead of 00:00: no effect (first warnings were two days old)</td><td>Inactivity periods: first warning after 1065 days, second 23 days after the first, removal 7 days after the second, so the earliest second warning is about 2026-12-29 and the earliest removal about 2027-01-05. On PROD change <code>run_at</code> of single jobs only</td></tr>
 </table>
+
+<h2 id="12-tester-feedback-on-dev-and-our-answers-2026-12-07">12. Tester feedback on DEV and our answers (2026-12-07)</h2>
+<p>As posted in the <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">#228 status post</a> (German). Testers: @lini3000 (Dialog Luzern, Winterthur), @innosmith (deinklima, ImpulsKöniz), @larsUE (login, images).</p>
+<h3 id="dialog-luzern-lini3000-testergebnis_228_dialogluzernmd">Dialog
+Luzern (@lini3000, <code>testergebnis_228_dialogluzern.md</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Punkt</th>
+<th>Antwort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L4 Suche: 0 Treffer</strong></td>
+<td>Ein Artefakt der DEV-Kopie: dort ist der Suchindex absichtlich
+anonymisiert (Platzhaltertext), deshalb findet nichts etwas. Auf INT
+funktioniert die Suche. Beim Testen auf INT haben wir aber einen echten
+Fehler gefunden und behoben: Die Suche bricht mit Fehler 500 ab, wenn
+ein Kommentar zu einer Ressource mit ausgeschalteten Kommentaren unter
+den Treffern liegt (gesehen auf INT bei ImpulsKöniz, Suche «test»). Auf
+PROD geprüft (Stand 07.12.2026): betroffen ist <strong>1 Kommentar bei
+Dialog Luzern</strong> (Blog-Beitrag 113). Ohne die Korrektur gäbe die
+Suche nach einem Wort aus diesem Kommentar nach dem Upgrade Fehler 500;
+die Korrektur ist im Upgrade enthalten.</td>
+</tr>
+<tr>
+<td><strong>S3 «kleines weisses Popup» statt «nicht
+berechtigt»</strong></td>
+<td>Kein Fehler des Upgrades: Decidim zeigt die Meldung bei einer
+verweigerten Aktion im Seitenfenster samt einer verschachtelten
+Admin-Seite (decidim/decidim#18268, offen, auch in der
+Entwicklungsversion). Ob wir das vor PROD mit einem Override beheben,
+steht unter <a href="#13-open-question">Offene Fragen</a>.</td>
+</tr>
+<tr>
+<td><strong>T2 / T4 nicht getestet</strong></td>
+<td>Bitte auf INT mit eurem Konto testen (Klickliste).</td>
+</tr>
+<tr>
+<td><strong>Schadenmelder: «Server konnte Anfrage nicht …»</strong></td>
+<td>Das war nicht die Plattform, sondern die Fehlerseite der WAF
+(Webschutz): Sie hat jeden Formularfehler (HTTP 422) durch eine eigene
+Seite ersetzt, vermutlich weil die Adresse eingetippt statt aus der
+Vorschlagsliste gewählt wurde. Wir haben die WAF wie bei Zürich so
+eingestellt, dass Formularfehler durchgereicht werden und im Formular
+erscheinen. INT ist umgestellt, PROD wird mit dem Upgrade
+umgestellt.</td>
+</tr>
+<tr>
+<td><strong>Link zum Schadenmelder oben rechts führt auf
+PROD</strong></td>
+<td>Das ist ein Link in den Daten der Plattform (aus der PROD-Kopie),
+den wir nicht verändern. Auf PROD stimmt er. Nicht weiter geprüft.</td>
+</tr>
+<tr>
+<td><strong>A4 Meldungen: 46 Zuordnungen</strong></td>
+<td>Die Zuordnungen pro Kategorie (Versammlungen «schadenmelden» und
+«schadenintern») stehen im <a
+href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">Anhang</a>. Sie gehen
+beim Upgrade verloren und werden im Admin der Versammlung unter
+«Taxonomie-Bewertung» neu zugewiesen.</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="kooperation-winterthur-lini3000-testergebnis_228_winterthurmd">Kooperation
+Winterthur (@lini3000, <code>testergebnis_228_winterthur.md</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Punkt</th>
+<th>Antwort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L2 «Veranstaltungen dauert lange»</strong></td>
+<td>Auf INT nicht nachgestellt: die Veranstaltungsseiten laden in 0,4
+bis 0,8 Sekunden (gemessen als Admin, ohne Netzwerk), der erste Aufruf
+nach einem Neustart 1,2 bis 1,8 Sekunden. Die DEV-Kopie ist grösser und
+startet ohne Zwischenspeicher. <strong>Bitte auf INT nochmals
+schauen</strong>; wenn es dort langsam bleibt, gehen wir dem nach.</td>
+</tr>
+<tr>
+<td><strong>L4 Suche: ab 2 Buchstaben keine Treffer</strong></td>
+<td>Wie bei Dialog Luzern: Artefakt der DEV-Kopie, auf INT funktioniert
+die Suche.</td>
+</tr>
+<tr>
+<td><strong>T3 «keine Umfrage offen»</strong></td>
+<td>Das war ein echter Fehler des Upgrades: Decidim 0.31 liest «offen»,
+«anonym», Datum und Hinweis aus der Umfrage, 0.29 hat sie in den
+Schritt-Einstellungen gespeichert, und Decidim übernimmt sie nicht.
+Dadurch waren nach dem Upgrade <strong>alle</strong> Umfragen
+geschlossen. Behoben mit einem Skript, das die Einstellungen überträgt
+(auf INT 201 Umfragen); danach sind dort 17 von 28 Winterthurer Umfragen
+offen.</td>
+</tr>
+<tr>
+<td><strong>T2 Vorschlag erstellen / T4 Veranstaltung nicht
+getestet</strong></td>
+<td>Bitte auf INT mit euren Konten testen (Umfragen sind dort jetzt
+offen).</td>
+</tr>
+<tr>
+<td><strong>S3 «keine Versammlungen gesehen»</strong></td>
+<td>Winterthur hat in den aktuellen Daten keine Versammlungen; die
+Prüfung entfällt dort. Das Popup-Verhalten ist dasselbe wie bei Dialog
+Luzern (#18268).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="deinklima-innosmith">deinklima (@innosmith)</h3>
+<table>
+<thead>
+<tr>
+<th>Punkt</th>
+<th>Antwort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 TermCustomizer vermischt Texte (#236)</strong></td>
+<td>Unabhängig vom Upgrade, getrennt in #236 (Bezug zum Gem-Austausch,
+puzzle/decidim-zuerich#645). Wir haben daran nichts verändert.</td>
+</tr>
+<tr>
+<td><strong>2 Titelbanner zerstört (#237)</strong></td>
+<td>Bestätigt: ohne Anpassung wäre das Banner auf PROD nach dem Upgrade
+genauso zerstört wie auf DEV (Decidim 0.31 entfernt Teile der
+Inline-Styles). Behoben: Das Layout liegt neu in den Stylesheets der
+Plattform, der Inhaltsblock behält nur Klassen und ein Bild; ein Schritt
+im Upgrade-Ablauf stellt den Block um. Auf INT umgesetzt und mit der
+heutigen PROD-Seite verglichen: Grösse, Schrift, Farbe und
+Bildausschnitt stimmen auf Desktop, Tablet und Mobil überein. Bild oder
+Slogan ändert ihr im HTML-Inhaltsblock: die Adresse im
+<code>&lt;img&gt;</code> bzw. den Text im <code>&lt;h1&gt;</code>.</td>
+</tr>
+<tr>
+<td><strong>3 Space-Admins und Taxonomie-Filter</strong></td>
+<td>Bestätigt: Decidim-Standard (#18268), kein Fehler des Upgrades.
+Dasselbe Muster wie das weisse Popup in S3, siehe <a
+href="#13-open-question">Offene Fragen</a>.</td>
+</tr>
+<tr>
+<td><strong>4 Blog-Sortierung
+<code>translation missing</code></strong></td>
+<td>Behoben: <code>decidim.blogs.posts.orders.*</code> in de und fr
+ergänzt (Texte aus Decidim <code>develop</code>). Italienisch trägst du
+selbst nach (fehlt auch upstream). Der automatische Test geht jetzt
+weiter als die Zeitformate: er prüft jeden englischen Decidim-Schlüssel
+auf eine deutsche Übersetzung und schlägt bei jedem neuen Schlüssel ohne
+Übersetzung fehl (101 bekannte Lücken stehen in einer Liste). Unser
+Crawl meldet ausserdem Seiten mit «translation missing».</td>
+</tr>
+<tr>
+<td><strong>5 Taxonomie-Umbau beim Import</strong></td>
+<td>Umgesetzt als Umbau der generierten Pläne vor dem Import (T1 bis
+T6). Die neue Struktur steht unter <a
+href="#taxonomie-struktur-nach-dem-import">Taxonomie-Struktur</a>:
+<strong>Themen</strong>, <strong>Regionen</strong> und <strong>Quartiere
+Thun</strong> ohne Zwischenebene, ein Filter an den Komponenten von
+Klima-Idee Thun; «~ Versammlungstypen» und «~ Kategorien» entfallen. Die
+14 Einträge unter «Quartiere Thun» sind die 13 Quartiere und «Thun
+(stadtweit)».</td>
+</tr>
+<tr>
+<td><strong>6 CTA-Link <code>users/sign_in</code></strong></td>
+<td>Erledigt: wir setzen den fehlenden <code>/</code> mit einem Skript
+in der Migration (ImpulsKöniz), du musst nichts mehr tun. Danke für die
+Anmerkungen zur Suche und die restlichen Bestätigungen.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="impulsköniz-innosmith">ImpulsKöniz (@innosmith)</h3>
+<table>
+<thead>
+<tr>
+<th>Punkt</th>
+<th>Antwort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>K1 bis K3</strong></td>
+<td>Umgesetzt, Struktur unter <a
+href="#taxonomie-struktur-nach-dem-import">Taxonomie-Struktur</a>:
+<strong>Themen</strong> und <strong>Ortsteile</strong>, «~
+Versammlungstypen» entfällt.</td>
+</tr>
+<tr>
+<td><strong>K4 bis K6 (Sammeleintrag, «Mehrere Ortsteile»,
+«Sonstiges»)</strong></td>
+<td>Umgesetzt: Sammeleintrag nach «Ganze Gemeinde» (471 + 448 = 919
+Verknüpfungen), «Sonstiges» nach «Andere / Sonstige» (148 + 9 = 157),
+«Mehrere Ortsteile» (0 Verknüpfungen) entfällt. <strong>Auf INT lassen
+sich K4 bis K6 nicht zeigen</strong>: diese Einträge kommen dort nicht
+vor; die Schritte melden «nicht gefunden» und überspringen. Auf PROD
+lesen wir den Bericht des Schritts vor dem Import.</td>
+</tr>
+<tr>
+<td><strong>Blog «FAQ» <code>translation missing</code></strong></td>
+<td>Wie bei deinklima behoben.</td>
+</tr>
+<tr>
+<td><strong>Viermal «~ Bereiche» in der
+Veranstaltungsübersicht</strong></td>
+<td>Ursache: Für jede Komponente, die früher einen einzelnen Bereich
+hatte, legt das Upgrade einen eigenen Filter mit genau diesem einen
+Eintrag an (auf DEV bei ImpulsKöniz 7 solche Filter). Alle heissen wie
+die Wurzel, und die Veranstaltungsübersicht zeigt die Filter aller
+Veranstaltungs-Komponenten, daher derselbe Name mehrfach. Bleibt bei
+dir, wie in #228 angekündigt: pro Komponente den Ein-Eintrag-Filter
+durch den vollständigen Filter «Themen» ersetzen.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="alle-plattformen-larsue-deine-zwei-offenen-punkte-vom-112">Alle
+Plattformen (@larsUE, deine zwei offenen Punkte vom 1.12.)</h3>
+<ul>
+<li><strong>403 nach dem Login mit bestehendem Admin-Konto auf
+DEV:</strong> Aufgrund der anonymisierten Userkonten aufgetreten. Siehe
+<a
+href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7311605911">https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7311605911</a></li>
+<li><strong>Bilder fehlen auf DEV:</strong> Aufgrund der fehlenden
+S3-Files von PROD. Siehe <a
+href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7311605911">https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7311605911</a></li>
+</ul>
+<h3 id="taxonomie-struktur-nach-dem-import">Taxonomie-Struktur nach dem
+Import</h3>
+<p>Stand nach dem Import auf PROD, abgeleitet aus der PROD-Kopie auf DEV
+und den Umbau-Regeln (T1 bis T6, K1 bis K6).</p>
+<p><strong>deinklima</strong></p>
+<pre><code>Themen
+├─ Netto-Null
+├─ Strom
+├─ Wärme
+├─ Raumplanung
+├─ Klimaanpassung
+├─ Kooperation
+└─ Mobilität
+Regionen
+├─ Tessin
+├─ Zürich
+├─ Espace Mittelland
+├─ Alle Regionen
+├─ Genferseeregion
+├─ Nordwestschweiz
+├─ Zentralschweiz
+└─ Ostschweiz
+Quartiere Thun
+├─ Thun (stadtweit)
+├─ Allmendingen
+├─ Buchholz
+├─ Dürrenast
+├─ Goldiwil
+├─ Gwatt
+├─ Hohmad
+├─ Innenstadt
+├─ Lerchenfeld
+├─ Neufeld
+├─ Seefeld
+├─ Lauenen-Hofstetten-Ried
+├─ Schoren
+└─ Westquartier</code></pre>
+<p><strong>ImpulsKöniz</strong></p>
+<pre><code>Themen
+├─ Alter
+├─ Familien &amp; Kinder
+├─ Kultur
+├─ Soziales
+├─ Gesundheit
+├─ Wirtschaft
+├─ Jugend
+├─ Natur, Umwelt, Klima &amp; Energie
+├─ Raumentwicklung &amp; Quartierleben
+├─ Bildung
+├─ Sport
+└─ Andere / Sonstige
+Ortsteile
+├─ Ganze Gemeinde
+├─ Liebefeld
+├─ Köniz
+├─ Wabern
+├─ Niederwangen/Herzwil
+├─ Oberwangen/Liebewil
+├─ Gasel/Mengestorf
+├─ Mittelhäusern
+├─ Niederscherli
+├─ Oberscherli
+├─ Schliern
+├─ Spiegel
+└─ Thörishaus</code></pre>
+<hr />
+
+
+<h2 id="13-what-we-need-from-the-tenants-before-prod-2026-12-08">13. What we need from the tenants before PROD (2026-12-08)</h2>
+<p>German, as in the status post.</p>
+<p><strong>Was wir von euch brauchen</strong></p>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Dialog Luzern,
+@lini3000:</strong> Sind die 5 Dokumente im Prozess «Richtplan Fuss- und
+Veloverkehr» (Prozess 27, Komponenten 771, 773 bis 776) bereit für die
+Öffentlichkeit? Wenn ja bitte veröffentlichen; wenn nein die Komponenten
+bis dahin unveröffentlicht lassen. Bis zum Upgrade bekommen angemeldete
+Teilnehmende dort Fehler 500.</label></li>
+<li><label><input type="checkbox" /><strong>Kaputte Bilder auf PROD
+(alle vier Plattformen):</strong> In 6 Texten zeigen 11 Bilder auf
+Dateien der Testplattform INT statt auf PROD (Copy und Paste mit
+Bildern), sie werden schon heute nicht angezeigt. Das Upgrade ändert
+daran nichts. Bitte die Bilder im Editor neu hochladen oder die Texte
+bereinigen. Wo:</label>
+<ul>
+<li><strong>Dialog Luzern</strong>
+<ul>
+<li>Prozess «Aufwertung Waldstätterstrasse»: Plakat (1 Bild)</li>
+<li>Prozess «Aufwertung Waldstätterstrasse», Umfrage
+«Waldstättergärtli», Frage 2: 4 Brunnen-Bilder</li>
+<li>Versammlung «City-Management Luzern»: Logo (1 Bild)</li>
+</ul></li>
+<li><strong>ImpulsKöniz</strong>
+<ul>
+<li>Prozess «Liebefeld Mitte - Kopie zu Testzwecken», Seite «Die
+Planung»: 3 Bilder. Vermutlich eine Testkopie, dann kann der Prozess
+gelöscht werden.</li>
+</ul></li>
+<li><strong>deinklima</strong>
+<ul>
+<li>Blog-Beitrag Juli 2024 in «Klimaneutrale Region Oberland-Ost»: 1
+Bild</li>
+</ul></li>
+<li><strong>Winterthur</strong>
+<ul>
+<li>Startseite der Prozessgruppe «WinLab Co-Kreationsplattform»,
+HTML-Block 2: 1 Bild</li>
+</ul></li>
+</ul></li>
+<li><label><input type="checkbox" /><strong>@innosmith:</strong> Passt
+die <a href="#taxonomie-struktur-nach-dem-import">Taxonomie-Struktur</a>
+für deinklima und ImpulsKöniz?</label></li>
+<li><label><input type="checkbox" /><strong>@lini3000:</strong>
+Veranstaltungen Winterthur auf INT: noch langsam?</label></li>
+<li><label><input type="checkbox" /><strong>Alle:</strong>
+INT-Abnahmetermine und PROD-Datum.</label></li>
+<li><label><input type="checkbox" /><strong>Nach dem Upgrade, eure
+Admins:</strong> Taxonomie-Filter setzen. Ein Filter bestimmt, nach
+welchen Taxonomien (zum Beispiel Themen oder Ortsteile) Teilnehmende in
+einer Liste filtern können. Der Filter gehört zur einzelnen Komponente:
+im Admin des Beteiligungsraums (Prozess, Versammlung, ...) die
+Komponente öffnen (zum Beispiel «Vorschläge» oder «Veranstaltungen»), im
+Komponentenformular «Filter hinzufügen» wählen und speichern. Das ist
+pro Komponente nötig.</label></li>
+<li><label><input type="checkbox" /><strong>Nach dem Upgrade, Dialog
+Luzern:</strong> die 46 Zuordnungen in den Versammlungen «schadenmelden»
+und «schadenintern» neu zuweisen (siehe <a
+href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">Anhang</a>).</label></li>
+</ul>
+
+<h3 id="13-open-question">Open question</h3>
+<p><strong>Weisses Popup «nicht berechtigt» (S3, deinklima 3).</strong>
+Führt ein Space-Admin eine Aktion ohne Berechtigung aus (zum Beispiel
+«Filter hinzufügen» im Komponentenformular), zeigt Decidim ein kleines
+weisses Popup mit «Sie sind nicht berechtigt, diese Aktion auszuführen.»
+und einer verschachtelten Admin-Seite (decidim/decidim#18268, in 0.31.9
+und <code>develop</code> offen). Das ist kein Fehler des Upgrades, aber
+für Admins schwer verständlich. <strong>Frage:</strong> Sollen wir das
+vor PROD mit einem Override beheben, sodass nur die Meldung erscheint?
+Der Override ist Code, den wir bis zur Korrektur in Decidim bei jedem
+Update prüfen müssen. Ohne Override bleibt das Verhalten wie in
+Decidim.</p>
+<hr />
+
+
+<h2 id="14-reports-to-decidim">14. Reports to Decidim</h2>
+<p>The last step after the upgrade (German, as in the status post). Facts and proposed fixes per report: <code>doc/upstream_reports.md</code> (untracked, on the project lead's disk).</p>
+<p>Beim Upgrade haben wir Fehler gefunden, die auch in Decidim 0.31.9
+und <code>develop</code> bestehen. Wir haben sie bei uns korrigiert und
+melden sie an <code>github.com/decidim/decidim</code>, sobald die Tests
+auf INT und PROD abgeschlossen sind; Ursache, Beleg und
+Korrekturvorschlag halten wir pro Meldung fest. Ihr müsst dafür nichts
+tun. Bis zur Korrektur in Decidim bleiben unsere Korrekturen im Code;
+ein automatischer Test meldet, wenn sich eine von uns überschriebene
+Decidim-Datei ändert. Die Links zu den Meldungen tragen wir hier
+nach.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Problem in Decidim</th>
+<th>Bei uns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Taxonomie-Import legt einen Gebietstyp doppelt an, wenn Einzahl und
+Mehrzahl verschieden sind («Quartier/Quartiere der Stadt Luzern»)</td>
+<td>lokal korrigiert</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Deutsch: «Scopes» und «Areas» heissen beide «Bereiche»; der Import
+legt sie in eine Taxonomie zusammen (gleiches Problem beim Zürcher
+Upgrade, puzzle/decidim-zuerich#624)</td>
+<td>eigene Übersetzung vor dem Import</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Fehlende deutsche Zeitformate in 0.31.9 (#18136): Startseiten mit
+Veranstaltungen liefern Fehler 500</td>
+<td>Schlüssel ergänzt, Test bei jedem Update</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Mailer: <code>after_action :set_smtp</code>/<code>:set_from</code>
+verhindern <code>NullMail</code>; Mailer-Aktionen, die
+<code>mail(...)</code> überspringen, stellen eine leere Nachricht zu
+(auf INT 11 hängende Aufträge für Winterthur)</td>
+<td>Override mit Prüfeintrag</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Taxonomie-Import: der Scope-Filter einer Komponente ohne Scope
+listet die Scopes <strong>aller</strong> Organisationen
+(<code>all</code> statt <code>all_in_org</code>)</td>
+<td>Override</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Globale Suche: Fehler 500 bei einem Kommentar zu einer Ressource mit
+ausgeschalteten Kommentaren (<code>CommentMetadataCell#items</code> ohne
+<code>.compact</code>)</td>
+<td>Override</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Komponente «Ergebnisse»: der Reiter «nach Taxonomie» ist für
+importierte Kategorien leer (der Import legt eine Zwischenebene pro Raum
+an, der Reiter listet nur direkte Kinder der Wurzel)</td>
+<td><strong>keine Umgehung</strong>; ob wir einen Override bauen, ist
+offen</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Umfragen: die Einstellungen aus 0.29 (offen, anonym, Datum, Hinweis)
+werden nicht übernommen, alle Umfragen sind danach geschlossen</td>
+<td>Skript im Ablauf (<code>c-migrate-survey-settings</code>)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Admin-Anhänge: <code>validates :link, url: true</code> wird vom Gem
+<code>validate_url</code> überlagert, ein Anhang mit Datei antwortet
+422</td>
+<td>Override (Zürich hat denselben)</td>
+</tr>
+</tbody>
+</table>
+<p>Nicht an Decidim, sondern an die Modul-Autoren: «Partizipative
+Dokumente»
+(<code>openpoke/decidim-module-participatory-documents</code>, Fehler
+500 für angemeldete Teilnehmende bei unveröffentlichtem Dokument) und
+<code>decidim-module-reporting-proposals</code> (Fehler 500 in
+Vorschlagsliste, Export und Open-Data-Auftrag bei Vorschlägen mit
+Status, aber ohne Antwortdatum). Beide sind bei uns mit einem Override
+behoben. Das weisse Popup «nicht berechtigt» ist bei Decidim bereits
+gemeldet (decidim/decidim#18268, offen); dazu müssen wir nichts
+melden.</p>
+<hr />
+
+
+<h2 id="known-risk-awesome">15. Known risk: decidim_awesome passwordless /system login (affects STZH and STLU)</h2>
+<div class="note">
+  <p><b>Status 2026-12-08: reported; assessed as not critical for now.</b> Kept here so it is not forgotten; the checks below stay valid before any 0.31 deployment.</p>
+  <p><b>decidim_awesome 0.14 (the Decidim 0.31 versions: Zürich's <code>362ca4c</code>, our <code>7470edb</code>) lets an organization admin log into <code>/system</code> as the system admin with the same email address, without the system admin's password.</b> One click on the button of awesome's maintenance "checks" page (<code>POST /admin/decidim_awesome/maintenance/checks</code> → <code>ChecksController#system_login</code> → <code>sign_in(:admin, Decidim::System::Admin.find_by(email: current_user.email))</code>). <code>/system</code> controls every tenant: organization settings, SMTP, secrets, admins.</p>
+  <ul>
+    <li><b>On by default:</b> <code>config.link_admin_to_system_admins</code> defaults to <code>true</code>. Zürich has no awesome initializer, so <b>stzh-prod, which runs 0.31, has it enabled now</b>.</li>
+    <li><b><code>:disabled</code> is NOT enough:</b> the setting only hides the button (<code>system_admin?</code> in <code>SystemCheckerHelpers</code>). The controller action does not check it, so a hand-made POST by an org admin with a matching email still logs in. Our <code>config/initializers/decidim_awesome.rb</code> therefore does not close the hole on its own.</li>
+    <li><b>Who can exploit it:</b> anyone who controls an org-admin account whose email equals a system-admin email: a person with both roles, or an attacker who took over such an org-admin account (org-admin logins are usually weaker protected than <code>/system</code>).</li>
+    <li><b>Immediate mitigation, STZH now and STLU before go-live:</b> make sure no system admin shares an email with an organization admin. Read-only check: <code>rr 'e = Decidim::System::Admin.pluck(:email); pp Decidim::User.where(admin: true, email: e).pluck(:decidim_organization_id, :email)'</code> must print <code>[]</code>; otherwise give the system admin a separate address.</li>
+    <li><b>Code fix (both apps):</b> set <code>link_admin_to_system_admins = :disabled</code> <b>and</b> block the action, e.g. an override of <code>Decidim::DecidimAwesome::Admin::ChecksController#system_login</code> that raises <code>ActionController::RoutingError</code> unless <code>DecidimAwesome.enabled?(:link_admin_to_system_admins)</code>. Report upstream to decidim-ice/decidim-module-decidim_awesome.</li>
+  </ul>
+  <p><b>Reproduced</b> in an integration test (<code>test/integration/awesome_system_login_test.rb</code>): with <code>:disabled</code> set but without the override, the POST redirects an org admin into <code>/system</code>. <b>Fixed on this branch</b> by <code>app/overrides/decidim_awesome/admin/checks_controller_override.rb</code> (404 unless the setting is enabled); the same test now passes. STZH: same override on its own branch.</p>
+</div>
 
 </main>
 </div>
