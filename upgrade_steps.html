@@ -128,7 +128,7 @@
 <div class="layout">
 <nav id="toc"><p class="title">Contents</p></nav>
 <main>
-<div class="now"><b>Now (2026-12-08):</b> the INT rehearsal is complete (image <code>git-911c9dd</code>, tag <code>upgrade-0.31/step-1</code>); we wait for the tenants' INT acceptance and the PROD date.
+<div class="now"><b>Now (2026-12-08):</b> the INT rehearsal is complete (the tag <code>upgrade-0.31/step-1</code> marks the accepted image, <code>git-343e934</code>); we wait for the tenants' INT acceptance and the PROD date.
   <ul>
     <li><b>State:</b> <a href="planning.html#11-int-rehearsal-findings-2026-12-03-to-2026-12-05">planning §11, findings and INT state</a> · <a href="planning.html#12-tester-feedback-on-dev-and-our-answers-2026-12-07">§12, tester feedback and answers</a></li>
     <li><b>Current step:</b> <a href="upgrade_steps.html#2-phase-a-preparation-weeks-before">guide, phase A</a> (acceptance and PROD date); phases B to D follow on the day</li>
@@ -391,7 +391,7 @@ s3()  { local j; j=$(oc get secret ocp4-s3-storage -o json) || return 1   # aws 
   <li>Day 1: Sentry checked for new errors since the deployment</li>
   <li>Day 1: failed jobs: <code>rr 'Delayed::Job.where("failed_at &gt; ?", 1.day.ago).each { |j| puts [j.id, j.handler[/job_class: (\S+)/, 1], j.last_error.to_s.lines.first].join(" | ") }'</code><textarea data-note></textarea></li>
   <li>Day 2: daily digest ran at 04:00: <code>rr 'pp Delayed::Job.where.not(cron: nil).pluck(:handler, :run_at).map { |h, t| [h[/job_class: (\S+)/, 1], t] }'</code> shows the next run of <code>SendNotificationMailDigestDailyJob</code> tomorrow 04:00</li>
-  <li>Day 2: digest mail jobs: a few <code>NotificationsDigestMailer</code> jobs may retry with <code>SMTP To address may not be blank</code> (Decidim mailer bug, planning §11 and §14); no mail is lost, they stop after 25 attempts, or as soon as the mailer override is in the image: <code>rr 'pp Delayed::Job.where(failed_at: nil, cron: nil).where("attempts &gt; 0").group(:last_error).count'</code><textarea data-note></textarea></li>
+  <li>Day 2: no digest mail job retries: <code>rr 'pp Delayed::Job.where(failed_at: nil, cron: nil).where("attempts &gt; 0").group(:last_error).count'</code> prints <code>{}</code> or no <code>SMTP To address may not be blank</code>. Without the mailer override (<code>app/overrides/mailers/application_mailer_override.rb</code>, in the image) <code>NotificationsDigestMailer</code> jobs of users whose only notification points to a deleted comment retried 25 times with that error (INT 2026-12-08: 11 jobs, no mail lost; planning §11 and §14)<textarea data-note></textarea></li>
   <li>Reports to Decidim (last step): after PROD is accepted, file the reports of <a href="planning.html#14-reports-to-decidim">planning §14</a> at <code>github.com/decidim/decidim</code> (one issue each, search for an existing one first) and add the links to #228<textarea data-note></textarea></li>
   <li>Rollback window closed: delete the local DB dumps and the S3 mirrors (<code>rm -rf dumps/s3-* dumps/stlu-*.sql.gz</code>) after the dumps are on ownCloud<textarea data-note></textarea></li>
   <li>Follow-up: <code>data:migrate</code> added to the <code>migrate-database</code> init container in <code>deployments/base/rails.yaml</code> (shared with stzh)</li>
