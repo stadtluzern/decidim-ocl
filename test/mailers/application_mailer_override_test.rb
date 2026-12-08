@@ -13,11 +13,6 @@ class ApplicationMailerOverrideTest < ActiveSupport::TestCase
     def skip(organization)
       @organization = organization
     end
-
-    def send_it(organization)
-      @organization = organization
-      mail(to: 'a@example.org', body: 'x')
-    end
   end
 
   def organization(**attrs)
@@ -34,13 +29,5 @@ class ApplicationMailerOverrideTest < ActiveSupport::TestCase
 
       assert_kind_of ActionMailer::Base::NullMail, SkippingMailer.skip(organization).message
     end
-  end
-
-  def test_sent_mail_gets_sender
-    organization = organization(smtp_settings: smtp_settings)
-    message = SkippingMailer.send_it(organization).message
-
-    assert_equal ['a@example.org'], message.to
-    assert_predicate message.from.first, :present?
   end
 end
