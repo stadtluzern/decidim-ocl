@@ -16,7 +16,7 @@ class ApplicationMailerOverrideTest < ActiveSupport::TestCase
 
     def send_it(organization)
       @organization = organization
-      mail(to: 'a@example.org', subject: 'x', body: 'x')
+      mail(to: 'a@example.org', body: 'x')
     end
   end
 
