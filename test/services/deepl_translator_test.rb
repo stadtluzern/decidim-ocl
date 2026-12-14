@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'minitest/mock'
 
 # A machine translation job without text (the source locale has no value) must not reach DeepL: it answers 400 and Delayed Job
 # retries the job 25 times (INT 2026-12-08: new proposals component, states with German titles only, admin working in Italian).
