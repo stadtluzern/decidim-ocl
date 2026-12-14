@@ -72,8 +72,9 @@ STEPS = [
     cmd: %q(mkdir -p dumps && s3 sync --delete --only-show-errors "s3://$(bucket)" "/dumps/s3-$ENV") },
   { id: 'b-s3-backup-check', kind: :cmd, desc: 'Object count of the mirror equals the bucket',
     cmd: %q(remote=$(s3 ls --recursive --summarize "s3://$(bucket)" | awk '/Total Objects/ {print $3}'); mirror=$(find "dumps/s3-$ENV" -type f | wc -l); echo "remote=$remote mirror=$mirror"; [ -n "$remote" ] && [ "$remote" = "$mirror" ]) },
-  { id: 'b-queue-drained', kind: :cmd, desc: 'No pending jobs left', expect: /\A0\Z/,
-    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).count') },
+  # Only jobs that are due count: PROD holds UpcomingMeetingNotificationJob rows scheduled days or months ahead (5 on 2026-12-14), which stay.
+  { id: 'b-queue-drained', kind: :cmd, desc: 'No pending jobs left that are due now', expect: /\A0\Z/,
+    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).where("run_at <= ?", Time.current).count') },
   { id: 'b-failed-jobs-export', kind: :cmd, desc: 'Export failed jobs to dumps/',
     cmd: %q(mkdir -p dumps && rr 'puts Delayed::Job.where.not(failed_at: nil).to_json' > "dumps/failed-jobs-$ENV-$(date +%F).json" && ls -lh dumps/failed-jobs-$ENV-*.json) },
   { id: 'b-rp-category-valuators-export', kind: :cmd, desc: 'Export reporting_proposals category evaluators to dumps/ (the 0.31 migration drops the table)',
@@ -149,8 +150,8 @@ STEPS = [
   { id: 'c-grafana-job-rates', kind: :manual, desc: 'Jobs worked off per job class and minute from Grafana (ruby_delayed_jobs_total, see the guide); record the rates and the PROD projection in the ticket' },
 
   # Cleanup after the deployment (phase D of the guide): undo everything that was only temporary.
-  { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks)', expect: /\A0\Z/,
-    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).count') },
+  { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks; jobs scheduled for later stay)', expect: /\A0\Z/,
+    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).where("run_at <= ?", Time.current).count') },
   { id: 'd-failed-jobs', kind: :cmd, desc: 'Failed jobs since the deployment (look at them, none expected)',
     cmd: %q(rr 'pp Delayed::Job.where.not(failed_at: nil).group(:queue).count') },
   { id: 'd-allowlist-removed', kind: :cmd, desc: 'No IP allowlist left on the ingresses (public again)', expect: /\A\Z/,
