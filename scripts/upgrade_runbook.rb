@@ -146,12 +146,17 @@ STEPS = [
   { id: 'c-2-up', kind: :manual, desc: 'Deployment repo: 2-up on main (delayed-job scaled to 10 to work off the queue), ArgoCD sync done (POINT OF NO RETURN)' },
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob, DeleteInactiveAccountsJob scheduled', expect: /\A(?!.*ComputeMetricsJob)(?=.*DeleteInactiveAccountsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
+  # The first-night warnings (~3,360 mails, 3,100 from Dialog's SMTP) go out in batches instead of one burst; script header explains.
+  { id: 'c-inactive-warnings-staggered', kind: :once, desc: 'First inactivity warnings queued with run_at spread (250 per 15 min), before the nightly job at 00:00', expect: /STAGGERED: \d+/,
+    cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/stagger_inactive_warnings.rb) },
   # Rate per job class comes from Grafana (see the guide), not from a script: it needs the SSO session of a browser.
   { id: 'c-grafana-job-rates', kind: :manual, desc: 'Jobs worked off per job class and minute from Grafana (ruby_delayed_jobs_total, see the guide); record the rates and the PROD projection in the ticket' },
 
   # Cleanup after the deployment (phase D of the guide): undo everything that was only temporary.
   { id: 'd-queue-drained', kind: :cmd, desc: 'Queue worked off (the jobs queued by the migration and the tasks; jobs scheduled for later stay)', expect: /\A0\Z/,
     cmd: %q(rr 'p Delayed::Job.where(failed_at: nil, cron: nil).where("run_at <= ?", Time.current).count') },
+  { id: 'd-inactive-warnings-sent', kind: :cmd, desc: 'All staggered inactivity warnings sent (0 queued): has to be 0 before 00:00, else the nightly job queues the rest twice', expect: /\A0\Z/,
+    cmd: %q(rr 'p Delayed::Job.where(failed_at: nil).where("handler LIKE ?", "%ProcessInactiveParticipantJob%").count') },
   { id: 'd-failed-jobs', kind: :cmd, desc: 'Failed jobs since the deployment (look at them, none expected)',
     cmd: %q(rr 'pp Delayed::Job.where.not(failed_at: nil).group(:queue).count') },
   { id: 'd-allowlist-removed', kind: :cmd, desc: 'No IP allowlist left on the ingresses (public again)', expect: /\A\Z/,
