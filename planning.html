@@ -120,11 +120,11 @@
 <div class="layout">
 <nav id="toc"><p class="title">Contents</p></nav>
 <main>
-<div class="now"><b>Now (2026-12-08):</b> the INT rehearsal is complete (the tag <code>upgrade-0.31/step-1</code> marks the accepted image, <code>git-f4d172a</code>); we wait for the tenants' INT acceptance and the PROD date.
+<div class="now"><b>Now (2026-12-14):</b> PROD is deployed with the image <code>git-1872c10</code> (the tag <code>upgrade-0.31/step-1</code> marks it): the site was public again at 15:38 CET, the last cleanup was synced at 18:57 CET. Open: tenant-admin follow-ups, monitoring on day 1 and 2, the reports to Decidim, the DEV → INT → PROD copy of the documentation image.
   <ul>
-    <li><b>State:</b> <a href="planning.html#11-int-rehearsal-findings-2026-12-03-to-2026-12-05">planning §11, findings and INT state</a> · <a href="planning.html#12-tester-feedback-on-dev-and-our-answers-2026-12-07">§12, tester feedback and answers</a></li>
-    <li><b>Current step:</b> <a href="upgrade_steps.html#2-phase-a-preparation-weeks-before">guide, phase A</a> (acceptance and PROD date); phases B to D follow on the day</li>
-    <li><b>Questions:</b> <a href="open_questions.html">open questions</a> · <a href="planning.html#13-what-we-need-from-the-tenants-before-prod-2026-12-08">planning §13, what we need from the tenants</a> · <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7487492307">status post in #228</a></li>
+    <li><b>State:</b> <a href="planning.html#16-prod-deployment-2026-12-14-results-and-findings">planning §16, PROD results and findings</a> · <a href="planning.html#11-int-rehearsal-findings-2026-12-03-to-2026-12-05">§11, INT findings</a></li>
+    <li><b>Current step:</b> <a href="upgrade_steps.html#5-phase-d-afterwards">guide, phase D</a> (afterwards)</li>
+    <li><b>Questions:</b> <a href="open_questions.html">open questions</a> · <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7700574698">PROD status post in #228</a></li>
   </ul></div>
 <h2>1. Ticket scope (#228)</h2>
 <ul>
@@ -1007,6 +1007,15 @@ werden nicht übernommen, alle Umfragen sind danach geschlossen</td>
 422</td>
 <td>Override (Zürich hat denselben)</td>
 </tr>
+<tr>
+<td>10</td>
+<td>Inaktive Konten: <code>ProcessInactiveParticipantJob</code> speichert
+mit <code>update!</code> samt Validierung; ein alter Nickname, der nach
+dem neuen Muster ungültig ist (zum Beispiel «michèle»), lässt die
+Warnung 25-mal fehlschlagen, und der nächtliche Auftrag erzeugt den
+Auftrag jede Nacht neu (auf PROD eine Person bei Dialog Luzern)</td>
+<td>Nickname von Hand geändert</td>
+</tr>
 </tbody>
 </table>
 <p>Nicht an Decidim, sondern an die Modul-Autoren: «Partizipative
@@ -1035,6 +1044,51 @@ melden.</p>
   </ul>
   <p><b>Reproduced</b> in an integration test (<code>test/integration/awesome_system_login_test.rb</code>): with <code>:disabled</code> set but without the override, the POST redirects an org admin into <code>/system</code>. <b>Fixed on this branch</b> by <code>app/overrides/decidim_awesome/admin/checks_controller_override.rb</code> (404 unless the setting is enabled); the same test now passes. STZH: same override on its own branch.</p>
 </div>
+
+<h2 id="16-prod-deployment-2026-12-14-results-and-findings">16. PROD deployment 2026-12-14: results and findings</h2>
+<div class="note">
+  <p><b>Done.</b> Image <code>git-1872c10</code> (the tag <code>upgrade-0.31/step-1</code>), 99 migrations, 11 data migrations, taxonomy import for all four active tenants, all 16 Decidim tasks without findings. Release window 13:00 to 17:00; the site was public again at 15:38 CET and the last cleanup was synced at 18:57 CET. Failed jobs: 0. Status post in #228: <a href="https://github.com/decidim-swiss/decidim.swiss/issues/228#issuecomment-7700574698">comment 7700574698</a>.</p>
+</div>
+<table>
+<thead><tr><th>Time (CET)</th><th>Step</th></tr></thead>
+<tbody>
+<tr><td>13:00</td><td><code>0-down</code>: allowlist on all 24 ingresses, the external monitor shows dialogluzern.ch down</td></tr>
+<tr><td>13:12</td><td>Final dump (169 MB, 44 s), S3 mirror 156,022 objects / 22 GB, restore test in a local pg14</td></tr>
+<tr><td>13:43 to 13:53</td><td><code>1-deploy</code>: 99 migrations in about 9 minutes (rails at 1 pod, the second crash-looped during the migration)</td></tr>
+<tr><td>13:57 to 13:59</td><td>Taxonomy import (the <code>oc exec</code> stream was cut at 13:57, the import finished in the pod and was verified in the database)</td></tr>
+<tr><td>14:00 to 15:15</td><td>Decidim tasks, survey settings (180 surveys), hero links, deinklima banner, <code>rack-attack-off</code>, smoke test</td></tr>
+<tr><td>15:19</td><td>GO (Dialog informed), SMS revoke, user groups (8 authorships, 11 mails suppressed, 2 kept for Winterthur), 1,034 orphan PaperTrail jobs removed</td></tr>
+<tr><td>15:38</td><td><code>2-up</code>: allowlist off, <code>delayed-job</code> 10, the 11 cron rows are there, 3,361 inactivity warnings scheduled in 7 batches</td></tr>
+<tr><td>15:38 to 18:50</td><td>Backlog and mail (see below)</td></tr>
+<tr><td>18:57</td><td><code>3-cleanup</code>: Rack::Attack on, <code>delayed-job</code> 1; all runbook steps done</td></tr>
+</tbody>
+</table>
+<h3 id="16-1-findings-during-and-after-2-up">16.1 Findings after <code>2-up</code></h3>
+<ul>
+  <li><b>Drain far slower than the INT forecast (400 instead of 6,600 jobs per minute).</b> The Prometheus DelayedJob plugin counts the rows of <code>delayed_jobs</code> after every job; at ~450,000 rows 10 workers kept Postgres at 3 cores while they sat idle (about 7m CPU each). Grafana showed 98% <code>PaperTrailJob</code> (4,087 of ~4,160 jobs in 10 minutes). Removing <code>PROMETHEUS_EXPORTER_HOST</code> from <code>delayed-job</code> gave ~50,000 jobs per minute; the queue was empty in about 15 minutes. More workers would not have helped (2 to 10 workers gave the same rate). Guide phase C has the commands.</li>
+  <li><b>Mail waited behind the backlog.</b> Delayed Job orders by <code>priority</code>, then <code>run_at</code>; the migration jobs were older than every new mail. We set 426,424 <code>PaperTrailJob</code> and 20,407 other old <code>default</code> jobs to priority 10 in slices of 25,000 rows. New mails and the warnings then ran first.</li>
+  <li><b>Dialog's SMTP server limits parallel connections.</b> <code>421 4.7.0 too many connections from 5.102.151.145</code>. The warnings were spread in 7 batches of 500 every 15 minutes (<code>scripts/stagger_inactive_warnings.rb</code>), but the limit is parallel connections, not the batch rate: with 10 workers about 80% of the attempts failed (Grafana ~210 to 456 <code>MailDeliveryJob</code> executions per minute for ~35 delivered), delivery stayed at 35 to 45 per minute with 2 to 10 workers. Workers were reduced to 2, then 4, and a loop reset <code>attempts</code> and <code>run_at</code> of the retrying mail jobs every 2 minutes; 0 mails were lost. 3,360 of the 3,361 warnings were out by 18:20 CET; the last one (the invalid nickname below) at 18:51.</li>
+  <li><b>Two workers stood on <code>OpenDataJob</code>.</b> The cron rows start <code>ComputeOpenDataJob</code>; each export keeps a worker for minutes. With 2 workers neither mail nor the warnings ran from 16:35 to 16:53 CET until we scaled to 4.</li>
+  <li><b>One invalid nickname.</b> User 42 (Dialog, <code>michèle</code>) failed the warning: 0.31 validates <code>/\A[a-z0-9_-]+\z/</code> and <code>ProcessInactiveParticipantJob</code> saves with <code>update!</code>. It is the only such user on PROD. Changed to <code>michele_brunner</code> (<code>michele</code> belongs to another person); the warning then went out. Reported in §14 (row 10).</li>
+  <li><b>ArgoCD and manual scaling.</b> <code>oc scale</code> shows <i>OutOfSync</i> and a manual sync resets it (it happened once, to 10).</li>
+  <li><b>651 versions stay in the old format</b>: classes that no longer exist in 0.31 (<code>AssemblyMember</code> 523, <code>RedirectRule</code> 97, <code>AssembliesSetting</code> 14, <code>JitsiMeeting</code> 9, <code>TimelineEntry</code> 8); <code>PaperTrailJob</code> skips them by design.</li>
+  <li><b>A test survey mail without responses.</b> Our own smoke-test answer was deleted afterwards, which left its confirmation mail job unable to load the responses; we removed that job. A survey test on PROD queues a mail for the answer: delete the job together with the answer.</li>
+</ul>
+<h3 id="16-2-smoke-test">16.2 Smoke test</h3>
+<ul>
+  <li><b>Read only:</b> public pages of all four tenants, search, a survey and a proposals page per tenant, and an admin crawl of every published component: Dialog 388 pages, Winterthur 60, ImpulsKöniz 28, all 200 (the ImageMagick warning <code>ParseError missing &gt;</code> in the log is noise from an SVG). deinklima redirects every logged-in page to the terms of service until the admin account accepts the version of 2 April 2026; after that all pages answered. <code>/initiatives</code> redirects to the home page on all four tenants.</li>
+  <li><b>Writes on Dialog (test data removed afterwards):</b> attachment upload (a 64×64 PNG, loaded back from the S3 bucket), CSV export of the Musikschule proposals (queued, ran after <code>2-up</code>), survey answer in «Test Winkelriedstrasse» (no notified address).</li>
+  <li><b>Not testable:</b> a participant login (no existing non-admin account) and the survival of sessions across the upgrade (no session open before it). PROD has signed cookies with SHA256 since 2026-01-15, so sessions should survive.</li>
+  <li><b>deinklima banner:</b> below about 1450 px the title starts left of the screen (the <code>margin-left: -130px</code> of the old inline style, carried over); the tenant should compare it with the old state.</li>
+  <li><b>German admin:</b> the row actions «Edit» and «Destroy» and the dialog text «Confirm destroy» are English (not checked whether this is upstream).</li>
+</ul>
+<h3 id="16-3-next-time">16.3 What we would do differently</h3>
+<ul>
+  <li>Plan the drain with the queue size, not with INT's rate: take the job metrics plugin off the workers (or index <code>delayed_jobs</code>) before <code>2-up</code>.</li>
+  <li>Set the priority of the migration backlog lower right after <code>2-up</code>.</li>
+  <li>Check nicknames against the 0.31 pattern before <code>2-up</code>.</li>
+  <li>Plan mail sending against the tenant's SMTP limit (3 to 4 workers, reset the retries), and keep at least 4 workers while the open data jobs run.</li>
+</ul>
 
 </main>
 </div>
