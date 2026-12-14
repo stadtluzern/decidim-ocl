@@ -161,10 +161,15 @@ STEPS = [
     cmd: %q(oc get deploy rails rails-metrics-exporter delayed-job -o jsonpath='{.items[*].spec.replicas}') }
 ].freeze
 
-# Same helpers as the shell setup in upgrade_steps.html.
+# Same helpers as the shell setup in upgrade_steps.html. Every `oc` in a step runs through the oc() function below, which sets
+# --context and -n explicitly: the shell's current context or project is never read or changed (no `oc project`).
+# The context is found by name (pitc-decidim-stlu-<env>/...); set OC_CONTEXT to use another one.
 PRELUDE = <<~'SH'
   set -o pipefail
-  oc project -q "pitc-decidim-stlu-$ENV" >/dev/null || exit 1
+  ctx="${OC_CONTEXT:-$(command oc config get-contexts -o name | grep -m1 "^pitc-decidim-stlu-$ENV/")}"
+  [ -n "$ctx" ] || { echo "no oc context for pitc-decidim-stlu-$ENV (oc login, or set OC_CONTEXT)" >&2; exit 1; }
+  oc() { command oc --context "$ctx" -n "pitc-decidim-stlu-$ENV" "$@"; }
+  oc whoami >/dev/null || exit 1
   pod() { oc get pods -l app=rails -o name | cut -d/ -f2 | head -n1; }
   r()   { oc exec -c rails "$(pod)" -- bundle exec rails "$@"; }
   rr()  { r runner "$1"; }
