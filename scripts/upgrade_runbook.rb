@@ -147,7 +147,7 @@ STEPS = [
   { id: 'c-cron-rows', kind: :cmd, desc: 'Cron rows recreated, no ComputeMetricsJob, DeleteInactiveAccountsJob scheduled', expect: /\A(?!.*ComputeMetricsJob)(?=.*DeleteInactiveAccountsJob).*SendNotificationMailDigestDailyJob/m,
     cmd: %(rr 'pp Delayed::Job.where.not(cron: nil).pluck(:cron, :handler).map { |c, h| [#{JOB_CLASS}, c] }') },
   # The first-night warnings (~3,360 mails, 3,100 from Dialog's SMTP) go out in batches instead of one burst; script header explains.
-  { id: 'c-inactive-warnings-staggered', kind: :once, desc: 'First inactivity warnings queued with run_at spread (250 per 15 min), before the nightly job at 00:00', expect: /STAGGERED: \d+/,
+  { id: 'c-inactive-warnings-staggered', kind: :once, desc: 'First inactivity warnings queued with run_at spread (500 per 15 min), before the nightly job at 00:00', expect: /STAGGERED: \d+/,
     cmd: %q(oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/stagger_inactive_warnings.rb) },
   # Rate per job class comes from Grafana (see the guide), not from a script: it needs the SSO session of a browser.
   { id: 'c-grafana-job-rates', kind: :manual, desc: 'Jobs worked off per job class and minute from Grafana (ruby_delayed_jobs_total, see the guide); record the rates and the PROD projection in the ticket' },

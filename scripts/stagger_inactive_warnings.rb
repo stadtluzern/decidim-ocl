@@ -13,7 +13,7 @@
 #
 #   oc exec -i -c rails "$(pod)" -- env APPLY=1 bundle exec rails runner - < scripts/stagger_inactive_warnings.rb
 apply = ENV['APPLY'] == '1'
-per_batch = ENV.fetch('PER_BATCH', 250).to_i
+per_batch = ENV.fetch('PER_BATCH', 500).to_i
 every = ENV.fetch('EVERY_MINUTES', 15).to_i.minutes
 organization_ids = DeleteInactiveAccountsJob.organization_ids
 raise 'DELETE_INACTIVE_ACCOUNTS_ORGANIZATION_IDS is empty' if organization_ids.empty?
