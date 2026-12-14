@@ -61,8 +61,11 @@ STEPS = [
   { id: 'b-0-down', kind: :manual, desc: 'Deployment repo: 0-down on main, ArgoCD sync done, public URLs blocked' },
   { id: 'b-freeze-check', kind: :cmd, desc: 'Freeze baseline (compare with planning 10.1)',
     cmd: %q(rr 'cats = Decidim::Category.includes(:participatory_space).map { _1.participatory_space&.decidim_organization_id }.tally; Decidim::Organization.order(:id).each { |o| puts [o.host, Decidim::Scope.where(organization: o).count, Decidim::Area.where(organization: o).count, Decidim::ParticipatoryProcessType.where(organization: o).count, Decidim::AssembliesType.where(organization: o).count, cats.fetch(o.id, 0)].join(" | ") }') },
-  { id: 'b-db-dump', kind: :cmd, desc: 'DB dump to dumps/',
-    cmd: %q(mkdir -p dumps && f="dumps/stlu-$ENV-$(date +%F-%H%M).sql.gz" && db 'pg_dump -cOx "$POSTGRES_DB"' | gzip > "$f" && ls -lh "$f") },
+  # The dump is written to a file in the pod and fetched with fetch() (resumable, sha256 checked), never streamed straight through
+  # `oc exec` or copied with `oc cp`: on 2026-12-14 a streamed dump was cut off twice on PROD (exit 0, gzip -t "unexpected end of file")
+  # and `oc cp` of a 20 MB file failed three times with "unexpected EOF" on INT.
+  { id: 'b-db-dump', kind: :cmd, desc: 'DB dump to dumps/ (written in the pod, fetched resumable, sha256 checked)',
+    cmd: %q(mkdir -p dumps && f="dumps/stlu-$ENV-$(date +%F-%H%M).sql.gz" && db 'set -o pipefail; pg_dump -cOx "$POSTGRES_DB" | gzip -6 > /tmp/stlu-dump.sql.gz' && fetch postgresql-0 postgresql /tmp/stlu-dump.sql.gz "$f" && gzip -t "$f" && db 'rm -f /tmp/stlu-dump.sql.gz' && ls -lh "$f") },
   { id: 'b-db-restore-test', kind: :manual, desc: 'Dump restored into local Postgres 14, row counts equal (see guide)' },
   { id: 'b-dump-upload', kind: :manual, desc: 'DB dump (and the failed/retrying jobs exports) uploaded to Nextcloud /devruby/decidim, so others can restore if we are unavailable' },
   { id: 'b-s3-backup', kind: :cmd, desc: 'S3 bucket mirrored to dumps/s3-<env> (incremental after the phase A sync)',
@@ -171,6 +174,16 @@ PRELUDE = <<~'SH'
   oc() { command oc --context "$ctx" -n "pitc-decidim-stlu-$ENV" "$@"; }
   oc whoami >/dev/null || exit 1
   pod() { oc get pods -l app=rails -o name | cut -d/ -f2 | head -n1; }
+  # fetch <pod> <container> <remote file> <local file>: streams through `oc exec` are cut off now and then (exit 0, short file), so the
+  # missing tail is requested again from the byte offset until size and sha256 equal those taken in the pod.
+  fetch() { local pod=$1 ctr=$2 src=$3 dst=$4 want size have try
+            want=$(oc exec "$pod" -c "$ctr" -- sha256sum "$src" | cut -d' ' -f1) && size=$(oc exec "$pod" -c "$ctr" -- stat -c %s "$src") || return 1
+            : > "$dst"
+            for try in $(seq 1 40); do
+              have=$(stat -c %s "$dst"); [ "$have" -ge "$size" ] && break
+              oc exec "$pod" -c "$ctr" -- tail -c +"$((have + 1))" "$src" >> "$dst" || true
+            done
+            [ "$(stat -c %s "$dst")" = "$size" ] && [ "$(sha256sum "$dst" | cut -d' ' -f1)" = "$want" ] || { echo "fetch of $src failed" >&2; return 1; }; }
   r()   { oc exec -c rails "$(pod)" -- bundle exec rails "$@"; }
   rr()  { r runner "$1"; }
   db()  { oc exec -i postgresql-0 -c postgresql -- bash -c "$1"; }
