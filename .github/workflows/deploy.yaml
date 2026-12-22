@@ -1,14 +1,15 @@
 name: 'Deploy'
-run-name: "Deploy ${{ github.ref_name }} to ${{ inputs.environment || 'dev' }}"
+run-name: >-
+  ${{ github.event_name == 'push'
+      && format('Build master on push: {0}', github.event.head_commit.message)
+      || format('Deploy {0} to {1}', inputs.ref || github.ref_name, inputs.environment) }}
 
-# The only way to deploy. It lints, tests and builds the image of the selected
-# commit and writes its tag into the deployment repository. ArgoCD rolls it out
-# from there.
+# The only way to deploy: "deploy commit X to environment Y". Every push to
+# master deploys to DEV; INT and PROD are deployed by running this workflow by
+# hand, with a commit from master or from a hotfix/* branch.
+# See https://github.com/puzzle/github-actions-ruby for what it does.
 #
-# Every push to master deploys to DEV. INT and PROD are deployed by running this
-# workflow by hand, from master or from a hotfix/* branch. A hotfix branch
-# starts from the commit PROD runs, so it can be fixed without what master has
-# gained since.
+# Repository secrets: REGISTRY_USERNAME, REGISTRY_TOKEN, REPOSITORY_TOKEN.
 
 on:
   push:
@@ -28,6 +29,16 @@ on:
           - prod
         required: true
         default: dev
+      ref:
+        description: 'Commit, tag or branch to deploy (empty: the branch the workflow runs from)'
+        type: string
+        required: false
+        default: ''
+      lint_and_test:
+        description: 'Lint and test before writing the image tag'
+        type: boolean
+        required: false
+        default: true
 
 # One deployment per environment at a time; a later one waits instead of
 # cancelling a deployment that may already have written its tag.
@@ -36,31 +47,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  target:
-    runs-on: ubuntu-latest
-    outputs:
-      environment: ${{ steps.target.outputs.environment }}
-    steps:
-      - name: Determine the environment
-        id: target
-        env:
-          ENVIRONMENT: ${{ inputs.environment || 'dev' }}
-          REF: ${{ github.ref }}
-        run: |
-          if [[ "${ENVIRONMENT}" != "dev" && "${REF}" != "refs/heads/master" && "${REF}" != refs/heads/hotfix/* ]]; then
-            echo "::error::${ENVIRONMENT} is only deployed from master or a hotfix/* branch, not from ${REF}."
-            exit 1
-          fi
-          echo "Deploying ${REF} (${GITHUB_SHA}) to ${ENVIRONMENT}"
-          echo "environment=${ENVIRONMENT}" >> "${GITHUB_OUTPUT}"
-
   deploy:
-    needs: target
-    uses: ./.github/workflows/reusable_lint_test_build_update.yaml
-    secrets: inherit
+    uses: puzzle/github-actions-ruby/.github/workflows/pipeline.yaml@v1
     with:
-      environment: stlu-${{ needs.target.outputs.environment }}
-      configmanagement: 'gitlab.puzzle.ch/pitc_ruby/deployments/decidim/'
-      configmanagement_branch: 'main'
-      kustomization_path: ./deployments/pitc-decidim-stlu-${{ needs.target.outputs.environment }}/kustomization.yaml
-      identifier: stlu-${{ needs.target.outputs.environment }}
+      environment: ${{ inputs.environment || 'dev' }}
+      ref: ${{ inputs.ref }}
+      lint_and_test: ${{ github.event_name == 'push' || inputs.lint_and_test }}
+      image: harbor.puzzle.ch/decidim/stlu-{environment}-rails
+      kustomization: deployments/pitc-decidim-stlu-{environment}/kustomization.yaml
+      config_repo: https://gitlab.puzzle.ch/pitc_ruby/deployments/decidim.git
+      setup_command: bundle exec rails db:create db:migrate data:migrate
+      test_command: bundle exec rails test
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+      REPOSITORY_TOKEN: ${{ secrets.REPOSITORY_TOKEN }}
