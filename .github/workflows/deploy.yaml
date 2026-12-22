@@ -59,6 +59,7 @@ jobs:
       config_repo: https://gitlab.puzzle.ch/pitc_ruby/deployments/decidim.git
       setup_command: bundle exec rails db:create db:migrate data:migrate
       test_command: bundle exec rails test
+      sbom_project: decidim-luzern
     secrets:
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
       REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
