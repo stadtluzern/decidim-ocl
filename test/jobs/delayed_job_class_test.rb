@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'minitest/mock'
 
 # config/initializers/delayed_job_class.rb: job_class resolved from the handler YAML in SQL.
 class DelayedJobClassTest < ActiveSupport::TestCase
@@ -40,11 +41,13 @@ class DelayedJobClassTest < ActiveSupport::TestCase
     assert_empty Delayed::Job.search_job_class('queue_name')
   end
 
+  # Stubs the name instead of subclassing: a subclass would stay in CronJob.subclasses and break
+  # cron_job_scheduling_test.rb, which expects every subclass to be a constant in app/jobs.
   test 'CronJob.delayed_job finds the job by exact class and skips failed ones' do
-    cron = Class.new(CronJob) { def self.name = 'FooJob' }
-
-    assert_equal @foo, cron.delayed_job
-    @foo.update!(failed_at: Time.current)
-    assert_nil cron.delayed_job
+    CronJob.stub(:name, 'FooJob') do
+      assert_equal @foo, CronJob.delayed_job
+      @foo.update!(failed_at: Time.current)
+      assert_nil CronJob.delayed_job
+    end
   end
 end
